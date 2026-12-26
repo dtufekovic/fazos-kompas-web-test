@@ -20,4 +20,4 @@ addEventListener('error', e => console.error(e.error || e.message));
 
 ACT.retry = () => DB.pull(true);
 { const t = mem.get('theme', ''); if (t) document.documentElement.dataset.theme = t; const r = location.hash.slice(1); if (VIEWS[r]) S.route = r; }
-plRead(); tkRead(); boot(); tplInfo();
+plRead(); tkRead(); boot();

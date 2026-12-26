@@ -86,7 +86,7 @@ const wipeMem = () => { for (const c of COLS) D[c] = new Map(); DB.since = null;
 async function boot() {
   S.mode = 'supa'; DB = new ServerDB();
   if (DEMO) { await loadScript('js/demo.js'); await demoBoot(); const t = async () => { if (SES) await DB.pull(); setTimeout(t, 4000); }; return void t(); }
-  api('status').then(r => { S.cap.sample = r.ai ? askAi() : null; changed(); }).catch(() => { });
+  api('status').then(r => { S.cap.sample = r.ai ? askAi() : null; S.cap.mail = !!r.mail; changed(); }).catch(() => { });
   fetch(CFG.url + '/auth/v1/settings', { headers: { apikey: CFG.key } }).then(r => r.json()).then(r => { S.cap.google = !!r?.external?.google; changed(); }).catch(() => { });
   await googleBack();
   if (S.gwait) return;

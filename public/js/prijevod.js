@@ -96,6 +96,31 @@ ACT.trSet = async (d, el) => { const l = cvLang(), x = trUnits(me(), l).find(x =
 ACT.trOk = async d => { const l = cvLang(), x = trUnits(me(), l).find(x => x.id === d.id), v = $('#tr-' + d.id)?.value.trim() || x.v; if (!v) fail('Prvo upišite prijevod.'); if (/\[[^\]]*\]/.test(v)) fail('Dopunite prazna mjesta u zagradama.'); await trSave(l, [{ ...x, v, ok: true, by: x.by }]); };
 ACT.trAll = () => { const l = cvLang(), a = trUnits(me(), l).filter(x => x.st === 'sug'), good = a.filter(x => !trIssues(x.t, x.v, l).length); if (!good.length) fail('Nema prijedloga koji se mogu potvrditi odjednom. Pregledajte označene.'); confirmBox('Potvrditi prijevode?', `Potvrđujete da ste pročitali ${plural(good.length, 'prijedlog', 'prijedloga', 'prijedloga')} i da su točni.${a.length > good.length ? ` Preostalih ${a.length - good.length} ima upozorenje i ostaje za ručni pregled.` : ''}`, 'Potvrđujem', async () => { await trSave(l, good.map(x => ({ ...x, ok: true }))); toast('Prijevodi su potvrđeni.'); }); };
 const hasBrowserTr = () => 'Translator' in self;
+/* prevoditelj preglednika: prvi put preuzima jezični paket; ako se preuzimanje ne miče, odustajemo umjesto beskonačnog čekanja */
+const TRW = { ms: 45000 };
+async function trMake(l, on) {
+  const o = { sourceLanguage: 'hr', targetLanguage: l }, late = ms => new Promise((_, no) => { const t = { h: 0 }; t.go = () => { clearTimeout(t.h); t.h = setTimeout(() => no({ code: 'user', message: 'Jezični paket preglednika nije se preuzeo. Pokušajte poslije ili upišite prijevod ručno.' }), ms); }; t.go(); late.t = t; });
+  const lim = late(TRW.ms), tm = late.t;
+  try {
+    const st = await Promise.race([Translator.availability(o), lim]); if (st === 'unavailable') fail('Preglednik ne podržava ovaj prijevod. Upišite ga ručno.'); if (st !== 'available') on?.(0);
+    return await Promise.race([Translator.create({ ...o, monitor: m => m.addEventListener('downloadprogress', e => { tm.go(); on?.(e.loaded); }) }), lim]);
+  } finally { clearTimeout(tm.h); }
+}
+const canTr = () => aiUse() || hasBrowserTr();
+/* je li tekst na hrvatskom: naša slova ili barem dvije česte hrvatske riječi */
+const isHr = t => /[čćđšž]/i.test(t) || new Set((norm(t).match(/\b(je|sam|se|na|za|i|da|kod|vas|vase|vasa|rad|koji|koja|koje|sto|jer|zelim|smo|su|iz|od|uz|te|mi|moj|moja|imam)\b/g) || [])).size > 1;
+/* prijevod kratkih tekstova redom; isti prevoditelj kao za životopis */
+async function trTexts(a, l, what = 'motivacijskog pisma') {
+  if (!a.length) return { v: [], by: '' };
+  if (aiUse()) {
+    const L = { en: 'britanski engleski', de: 'standardni njemački (Njemačka)' }[l], rule = `Prevodiš dijelove ${what} s hrvatskog na ${L}. Prenesi točno isto značenje, ništa ne dodaj i ne izostavi; brojeve, datume i nazive tvrtki ostavi iste; piši prirodno i jezično besprijekorno${l === 'de' ? ', s ispravnim članovima, padežima i velikim slovom imenica' : ''}.`, src = a.map((hr, n) => ({ n, hr })), g = q => Array.isArray(q) ? q : [];
+    const o = await aiJson(`${RULES}\n${rule}\n<podaci>${JSON.stringify(src)}</podaci>\nVrati samo JSON polje: [{"n": broj, "t": "prijevod"}] s točno ${a.length} članova.`), p = src.map(x => ({ ...x, t: String(g(o).find(y => y.n === x.n)?.t || '') }));
+    const c = await aiJson(`${RULES}\nTi si lektor za ${L}. ${rule}\nProvjeri svaki par: značenje, gramatiku, pravopis. Ispravi pogreške, a ispravne prijevode vrati nepromijenjene.\n<podaci>${JSON.stringify(p)}</podaci>\nVrati samo JSON polje: [{"n": broj, "t": "konačan prijevod"}] s točno ${a.length} članova.`).catch(() => null);
+    return { v: p.map(x => String(g(c).find(y => y.n === x.n)?.t || x.t).trim()), by: 'ai' };
+  }
+  if (!hasBrowserTr()) fail('Na ovom uređaju nema automatskog prijevoda.');
+  let told = 0; const tr = await trMake(l, () => { if (!told++) toast('Preuzimam jezični paket. Samo prvi put, može trajati do minute.'); }), v = []; for (const t of a) v.push(up1((await tr.translate(t)).trim(), t)); tr.destroy?.(); return { v, by: 'web' };
+}
 /* prijedlozi: AI prevodi pa zasebno provjerava; inače ugrađeni prevoditelj preglednika, koji tekst ne šalje van uređaja */
 ACT.trAuto = async () => {
   const l = cvLang(), a = trUnits(me(), l).filter(x => x.st === 'none'); if (!a.length || S.ui.trBusy) return; S.ui.trBusy = 'Pripremam prijevod…'; changed();
@@ -111,8 +136,7 @@ ACT.trAuto = async () => {
         await trSave(l, pairs.map((x, k) => ({ ...p[k], v: String(g(chk).find(y => y.n === x.n)?.t || x.t).trim(), by: 'ai' })).filter(x => x.v));
       }
     } else if (hasBrowserTr()) {
-      const o = { sourceLanguage: 'hr', targetLanguage: l }; if (await Translator.availability(o) === 'unavailable') fail('Preglednik ne podržava ovaj prijevod. Upišite ga ručno.');
-      const tr = await Translator.create({ ...o, monitor: m => m.addEventListener('downloadprogress', e => { S.ui.trBusy = `Preuzimam jezik ${Math.round(e.loaded * 100)}%…`; changed(); }) }), done = []; for (const [i, x] of a.entries()) { S.ui.trBusy = `Prevodim ${i + 1} / ${a.length}…`; changed(); const v = (await tr.translate(x.t)).trim(); if (v) done.push({ ...x, v: up1(v, x.t), by: 'web' }); } tr.destroy?.(); await trSave(l, done);
+      const tr = await trMake(l, p => { S.ui.trBusy = `Preuzimam jezik ${Math.round(p * 100)}%…`; changed(); }), done = []; for (const [i, x] of a.entries()) { S.ui.trBusy = `Prevodim ${i + 1} / ${a.length}…`; changed(); const v = (await tr.translate(x.t)).trim(); if (v) done.push({ ...x, v: up1(v, x.t), by: 'web' }); } tr.destroy?.(); await trSave(l, done);
     } else fail('Automatski prijedlog ovdje nije dostupan. Upišite prijevod ručno.');
     toast('Prijedlozi su spremni. Pregledajte ih i potvrdite.');
   } finally { S.ui.trBusy = ''; changed(); }

@@ -1,6 +1,7 @@
-// FAZOS KOMPAS: registracija, prijava Googleom, brisanje računa, nova lozinka i AI.
+// FAZOS KOMPAS: registracija, prijava Googleom, brisanje računa, nova lozinka, predložak uputnice, e-mail i AI.
 // Provjera prijave radi se ovdje jer registracija mora raditi i bez prijave.
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { mailOn, sendMail } from "./mail.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const admin = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -96,6 +97,39 @@ async function reset(req: Request, b: any) {
   return out({ password });
 }
 
+// e-mail: šalje samo administrator i samo na adresu postojećeg računa
+async function mail(req: Request, b: any) {
+  const { data } = await caller(req).rpc("kompas_admin");
+  if (data !== true) return bad("Samo administrator može slati poruke.", 403);
+  if (!mailOn()) return bad("Slanje e-maila još nije uključeno.", 503);
+  const subject = s(b.subject, 150).replace(/\s+/g, " "), title = s(b.title, 150) || subject, text = s(b.text, 5000);
+  if (!subject || !text) return bad("Poruka je prazna.");
+  // adresa se uzima iz računa, ne iz zahtjeva
+  const { data: t } = await admin.auth.admin.getUserById(s(b.target, 60)), to = t?.user?.email;
+  if (!to) return bad("Račun ne postoji.", 404);
+  const err = await sendMail(to, subject, title, text);
+  return err ? bad(err, 502) : out({ ok: true });
+}
+
+// uputnica za praksu: potpis koordinatora i vlastiti predložak stoje u privatnom spremniku, dostupni samo administratorima
+const TPL: Record<string, [string, number, string]> = { sign: ["potpis", 400000, "image/png"], docx: ["uputnica.docx", 3200000, "application/vnd.openxmlformats-officedocument.wordprocessingml.document"] };
+const to64 = (u: Uint8Array) => { let o = ""; for (let i = 0; i < u.length; i += 32768) o += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(o); };
+async function predlozak(req: Request, b: any) {
+  const { data } = await caller(req).rpc("kompas_admin");
+  if (data !== true) return bad("Predložak uputnice vidi samo administrator.", 403);
+  const box = admin.storage.from("predlosci"), t = TPL[String(b.kind ?? "")];
+  if (t && b.data === null) await box.remove([t[0]]);
+  else if (t) {
+    let u: Uint8Array; try { u = Uint8Array.from(atob(String(b.data ?? "")), (c) => c.charCodeAt(0)); } catch { return bad("Datoteka nije ispravna."); }
+    const ok = b.kind === "docx" ? u[0] === 0x50 && u[1] === 0x4b : (u[0] === 0x89 && u[1] === 0x50) || (u[0] === 0xff && u[1] === 0xd8);
+    if (!ok || u.length > t[1]) return bad(b.kind === "docx" ? "Predložak mora biti Word dokument do 3 MB." : "Potpis mora biti slika PNG ili JPG do 300 kB.");
+    const { error } = await box.upload(t[0], u, { upsert: true, contentType: t[2] });
+    if (error) { console.error("predlozak", error.message); return bad("Spremanje nije uspjelo. Pokušajte ponovno.", 502); }
+  }
+  const get = async (n: string) => { const { data: f } = await box.download(n); return f ? to64(new Uint8Array(await f.arrayBuffer())) : null; };
+  return out({ sign: await get(TPL.sign[0]), docx: await get(TPL.docx[0]) });
+}
+
 async function ai(req: Request, b: any) {
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) return bad("AI još nije uključen. Administrator treba dodati ključ.", 503);
@@ -113,11 +147,13 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   try {
     const b = await req.json();
-    if (b.action === "status") return out({ ai: !!Deno.env.get("ANTHROPIC_API_KEY") });
+    if (b.action === "status") return out({ ai: !!Deno.env.get("ANTHROPIC_API_KEY"), mail: mailOn() });
     if (b.action === "register") return await register(req, b);
     if (b.action === "google") return await google(req, b);
     if (b.action === "erase") return await erase(req, b);
     if (b.action === "reset") return await reset(req, b);
+    if (b.action === "predlozak") return await predlozak(req, b);
+    if (b.action === "mail") return await mail(req, b);
     if (b.action === "ai") return await ai(req, b);
     return bad("Nepoznata radnja.");
   } catch (e) { console.error(e); return bad("Nešto nije uspjelo. Pokušajte ponovno.", 500); }
