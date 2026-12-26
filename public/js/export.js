@@ -111,10 +111,23 @@ const cvHead = cv => { const p = cv.personal || {}; return { name: [p.first, p.l
 async function cvExport(u, cv, fmt) {
   const hd = cvHead(cv), bl = cvBlocks(cv), fn = 'cv-' + fileName(hd.name || u.name); hd.name ||= u.name;
   if (fmt === 'pdf') { const p = await PDF(); p.band(hd.name, hd.line, await photoJpeg(u)); for (const b of bl) { p.head(b.t); for (const i of b.items) { if (i.h) p.text(i.h, { s: 10.5, b: true, gap: 0 }); if (i.sub) p.text(i.sub, { s: 9, c: [90, 108, 98], gap: 1 }); i.lines.forEach(l => p.text(l, { gap: 1 })); p.text('', { s: 3, gap: 0 }); } } return saveFile(fn + '.pdf', await p.blob()); }
+  if (fmt === 'klas') { const p = await PDF(), k = [20, 20, 20]; p.text(hd.name, { s: 21, b: true, c: k, gap: 2 }); p.text(hd.line, { s: 9.5, c: [70, 70, 70], gap: 8 }); for (const b of bl) { p.text(b.t.toUpperCase(), { s: 10.5, b: true, c: k, gap: 3 }); for (const i of b.items) { if (i.h) p.text(i.h, { s: 10.5, b: true, c: k, gap: 0, x: 10 }); if (i.sub) p.text(i.sub, { s: 9, c: [80, 80, 80], gap: 1, x: 10 }); i.lines.forEach(l => p.text(l, { gap: 1, x: 10, c: k })); p.text('', { s: 3, gap: 0 }); } p.text('', { s: 3, gap: 2 }); } return saveFile(fn + '-klasicni.pdf', await p.blob()); }
+  if (fmt === 'xml') return saveFile(fn + '.xml', cvXml(cv, hd.name));
+  if (fmt === 'li') return saveFile(fn + '-linkedin.txt', liText(u, cv));
   if (fmt === 'docx') return saveFile(fn + '.docx', await docx([{ k: 'Title', t: hd.name }, { t: hd.line }, ...bl.flatMap(b => [{ k: 'Heading1', t: b.t }, ...b.items.flatMap(i => [i.h && { k: 'Heading2', t: i.h }, i.sub && { i: true, t: i.sub }, ...i.lines.map(t => ({ t }))].filter(Boolean))])]));
   if (fmt === 'html') return saveFile(fn + '.html', String(h`<!DOCTYPE html><html lang="hr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${hd.name} – životopis</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:32px 20px;color:#1d2a22}h1{color:#063c25;margin:0}h2{color:#063c25;border-bottom:2px solid #78c02e;font-size:19px;margin-top:28px}h3{font-size:16px;margin:14px 0 0}p{margin:3px 0}.s{color:#5a6c62;font-size:14px}</style><h1>${hd.name}</h1><p class="s">${hd.line}</p>${bl.map(b => h`<h2>${b.t}</h2>${b.items.map(i => h`${i.h && h`<h3>${i.h}</h3>`}${i.sub && h`<p class="s">${i.sub}</p>`}${i.lines.map(l => h`<p>${l}</p>`)}`)}`)}</html>`));
   if (fmt === 'txt') return saveFile(fn + '.txt', [hd.name, hd.line, ...bl.flatMap(b => ['', b.t.toUpperCase(), ...b.items.flatMap(i => [i.h, i.sub, ...i.lines].filter(Boolean))])].join('\n'));
   return saveFile(fn + '.json', JSON.stringify(cv, null, 2));
+}
+/* XML: iste cjeline i polja kao u životopisu, za prijenos u druge sustave */
+function cvXml(cv, name) {
+  const x = v => esc(String(v)).replace(/&#39;/g, "'").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ''), one = (s, o, p) => s.f.filter(f => o?.[f.k]).map(f => `${p}<${f.k}>${x(o[f.k])}</${f.k}>`).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<zivotopis ime="${x(name)}" izradeno="${isoDay()}" izvor="FAZOS KOMPAS">\n${CV.map(s => { const v = cv[s.k]; if (s.one) { const b = one(s, v, '    '); return b && `  <${s.k} naziv="${x(s.l)}">\n${b}\n  </${s.k}>`; } return v?.length ? `  <${s.k} naziv="${x(s.l)}">\n${v.map(o => `    <unos>\n${one(s, o, '      ')}\n    </unos>`).join('\n')}\n  </${s.k}>` : ''; }).filter(Boolean).join('\n')}\n</zivotopis>\n`;
+}
+/* tekst raspoređen po poljima LinkedIn profila */
+function liText(u, cv) {
+  const t = writeLocal('linkedin').split('\n\n'), it = k => cvBlocks({ [k]: cv[k] })[0]?.items.map(i => [i.h, i.sub, ...i.lines].filter(Boolean).join('\n')).join('\n\n'), sk = [...(cv.pro || []), ...(cv.digital || []), ...(cv.soft || [])].map(x => x.title).filter(Boolean);
+  return [['NASLOV (Headline)', t[0]], ['O MENI (About)', t.slice(1).join('\n\n')], ['ISKUSTVO (Experience)', it('work')], ['OBRAZOVANJE (Education)', it('edu') || `Fakultet agrobiotehničkih znanosti Osijek, ${u.program}`], ['PROJEKTI (Projects)', it('projects')], ['CERTIFIKATI (Licenses)', it('certs')], ['VOLONTIRANJE (Volunteering)', it('vol')], ['VJEŠTINE (Skills)', sk.join(', ')], ['JEZICI (Languages)', (cv.lang || []).filter(l => l.title).map(l => `${l.title}${l.talk ? ` (${l.talk})` : ''}`).join(', ')]].filter(([, v]) => v).map(([a, b]) => `${a}\n${b}`).join('\n\n----------\n\n') + '\n';
 }
 async function docx(ps) {
   await loadScript('vendor/jszip.min.js');

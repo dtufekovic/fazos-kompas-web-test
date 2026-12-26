@@ -12,7 +12,7 @@ const ROLES = {
 /* pogled: [naziv, ikona] */
 const VIEWS = {
   ploca: ['Nadzorna ploča', 'compass'], profil: ['Moj profil', 'user'], cv: ['Moj CV', 'file'], poslovi: ['Preporučeni poslovi', 'briefcase'],
-  prijave: ['Moje prijave', 'list'], poslodavci: ['Poslodavci', 'building'], praksa: ['Stručna praksa', 'cap'], dnevnik: ['Dnevnik prakse', 'book'], ai: ['AI Interview Room', 'robot'],
+  prijave: ['Moje prijave', 'list'], poslodavci: ['Poslodavci', 'building'], praksa: ['Stručna praksa', 'cap'], dnevnik: ['Dnevnik prakse', 'book'], ai: ['Interview Room', 'robot'],
   razgovori: ['Video razgovor', 'video'], passport: ['Career Passport', 'badge'], dogadaji: ['Speed Dating', 'calendar'], poruke: ['Poruke', 'chat'],
   zajednica: ['Alumni Connect', 'people'], privatnost: ['Privatnost i GDPR', 'lock'], radar: ['FAZOS Talent Radar', 'radar'], pipeline: ['Talent Pipeline', 'target'],
   oglasi: ['Oglasi', 'briefcase'], tvrtka: ['Profil tvrtke', 'building'], analitika: ['Analitika', 'chart'], dnevnici: ['Dnevnici studenata', 'book'],
@@ -39,7 +39,7 @@ const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const LEVELS = ['Osnovna', 'Srednja', 'Napredna', 'Stručna'];
 const CONSENTS = [
   ['employers', 'Prikaz profila poslodavcima', 'Bez nje vas Talent Radar ne prikazuje.'],
-  ['ai', 'AI analiza', 'Bez nje su AI alati isključeni za vaš račun.'],
+  ['ai', 'AI analiza', 'Bez nje umjetna inteligencija ne obrađuje vaše podatke. Vježbe i generatori i dalje rade po pravilima.'],
   ['mentor', 'Mentorstvo', 'Mentori vas mogu pronaći i preporučiti.'],
   ['alumni', 'Alumni mreža', 'Objave i komentari u zajednici.'],
   ['events', 'Career Breakpoint događaji', 'Prijave na događaje i speed dating.'],

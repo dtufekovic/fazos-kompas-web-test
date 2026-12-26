@@ -29,7 +29,7 @@ Gumb se pojavi sam kad se u Supabase, Authentication, Providers uključi Google 
 
 ## AI
 
-AI alati rade kad se u Supabase, Edge Functions, Secrets doda `ANTHROPIC_API_KEY`. Neobavezna varijabla `AI_MODEL` mijenja model.
+Bez ključa simulatori i generatori rade po pravilima (`public/js/vjezba.js`): banka pitanja po smjeru, ocjena iz odgovora, tekstovi iz životopisa. AI ih preuzima kad se u Supabase, Edge Functions, Secrets doda `ANTHROPIC_API_KEY` i kad korisnik da privolu. Neobavezna varijabla `AI_MODEL` mijenja model.
 
 ## Osobni podaci
 

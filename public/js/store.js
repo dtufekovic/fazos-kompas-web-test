@@ -169,7 +169,7 @@ function readiness(u) {
     ['Profil', profPct(u) / 100 * 15, 15, 'profil', 'Dovršite osobni profil'],
     ['Životopis', cvPct(u) / 100 * 25, 25, 'cv', 'Dopunite cjeline životopisa'],
     [u.role === 'alumni' ? 'Radno iskustvo' : 'Stručna praksa', (u.role === 'alumni' ? Math.max(hrs, Math.min(1, work / 2)) : Math.max(hrs, work ? .4 : 0)) * 20, 20, u.role === 'alumni' ? 'cv' : 'dnevnik', u.role === 'alumni' ? 'Upišite radno iskustvo' : 'Prikupite odobrene sate prakse'],
-    ['AI intervju', best / 100 * 15, 15, 'ai', 'Odradite AI intervju'],
+    ['Vježba razgovora', best / 100 * 15, 15, 'ai', 'Odradite vježbu razgovora'],
     ['Potvrđene aktivnosti', Math.min(10, pass * 5), 10, 'passport', 'Dodajte potvrđenu aktivnost'],
     ['Prijave', Math.min(10, apps ? 5 + (apps - 1) * 2.5 : 0), 10, 'poslovi', 'Prijavite se na priliku'],
     ['Preporuke', rec ? 5 : 0, 5, 'mentorstva', 'Zatražite preporuku mentora']

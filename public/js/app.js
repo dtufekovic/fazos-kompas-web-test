@@ -9,6 +9,7 @@ function draw() {
   if (!act(u)) { document.body.classList.remove('in'); paint(root, waitView(u)); return drawModal(); }
   if (!NAV[u.role].includes(S.route)) S.route = 'ploca';
   document.body.classList.add('in');
+  if (S.tk) { const t = S.tk; S.tk = ''; setTimeout(() => tkShow(t)); }
   const ch = S.p.convo && S.route === 'poruke' && one('convos', S.p.convo);
   if (ch && (ch.at || 0) > (ch.read?.[S.uid] || 0) && document.visibilityState === 'visible' && !S.ui.rd) { S.ui.rd = true; patch('convos', ch.id, { read: { [S.uid]: now() } }).catch(() => { }).finally(() => { S.ui.rd = false; }); scrollChat(); }
   paint(root, shell()); drawModal();
@@ -19,4 +20,4 @@ addEventListener('error', e => console.error(e.error || e.message));
 
 ACT.retry = () => DB.pull(true);
 { const t = mem.get('theme', ''); if (t) document.documentElement.dataset.theme = t; const r = location.hash.slice(1); if (VIEWS[r]) S.route = r; }
-plRead(); boot(); tplInfo();
+plRead(); tkRead(); boot(); tplInfo();
