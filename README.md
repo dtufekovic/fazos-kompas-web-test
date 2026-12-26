@@ -9,7 +9,7 @@ Karijerna platforma i stručna praksa Fakulteta agrobiotehničkih znanosti Osije
 
 ## Prvi administrator
 
-U tablicu `app.setup` upišite red `admin_code` sa SHA-256 sažetkom jednokratnog koda. Kod vrijedi za jednu registraciju u ulozi Administrator. Sljedeće administratore postavlja prvi administrator u Upravljanje sustavom, Korisnici.
+U tablicu `app.setup` upišite red `admin_code` sa SHA-256 sažetkom jednokratnog koda (velika slova, bez crtica i razmaka, bez početka FAZOS). Kod vrijedi za jednu registraciju u ulozi Administrator. Sljedeće administratore postavlja prvi administrator u Upravljanje sustavom, Korisnici.
 
 ## Poslodavci
 
