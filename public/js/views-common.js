@@ -14,7 +14,7 @@ function loginView() {
   const r = S.ui.role; if (r) return authView(r);
   return h`<div class="auth" data-key="in"><i class="leaf l1"></i><i class="leaf l2"></i>${topBar()}<section class="ac"><span class="tag">${ico('spark')}Vaš karijerni smjer počinje ovdje</span><h1>Dobrodošli u <em>FAZOS KOMPAS</em></h1><p>${S.gnew ? `Prijavljeni ste kao ${S.gnew.email}. Odaberite ulogu i dovršite registraciju.` : 'Odaberite svoju ulogu i nastavite s prijavom.'}</p>
     <div class="roles">${Object.entries(ROLES).map(([k, x]) => h`<article class="role" data-key="${k}"><span class="ri">${ico(x.i)}</span><h2>${x.l}</h2><p>${x.d}</p><button type="button" class="btn full" data-act="role" data-r="${k}">Nastavi kao ${x.l.toLowerCase()}${ico('arrow')}</button></article>`)}</div>
-    <div class="proof"><div>${ico('lock')}<span><strong>Privatnost po dizajnu</strong>Vi upravljate svojim podacima.</span></div><div>${ico('cap')}<span><strong>Stručna praksa</strong>Prijava, raspored i dnevnik na jednom mjestu.</span></div><div>${ico('briefcase')}<span><strong>Stvarne prilike</strong>Povezivanje s poslodavcima.</span></div></div>${legal()}</section></div>`;
+    <div class="proof"><div>${ico('lock')}<span><strong>Privatnost po dizajnu</strong>Vi upravljate svojim podacima.</span></div><div>${ico('cap')}<span><strong>Stručna praksa</strong>Prijava, raspored i dnevnik na jednom mjestu.</span></div><div>${ico('briefcase')}<span><strong>Stvarne prilike</strong>Povezivanje s poslodavcima.</span></div></div><p class="ctr"><a class="btn" href="/demo">${ico('eye')}Pogledajte demo s izmišljenim podacima</a></p>${legal()}</section></div>`;
 }
 function authView(r) {
   const x = ROLES[r], reg = x && (S.ui.reg || S.gnew), g = S.gnew;

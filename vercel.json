@@ -23,6 +23,10 @@
   ],
   "rewrites": [
     {
+      "source": "/demo",
+      "destination": "/index.html"
+    },
+    {
       "source": "/gf/:path*",
       "destination": "https://fonts.gstatic.com/:path*"
     }

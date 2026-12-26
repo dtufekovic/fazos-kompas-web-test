@@ -183,7 +183,7 @@ function reportLocal() {
 }
 
 /* ---------- QR ulaznica za događaj ---------- */
-const ticket = (e, b) => h`<section class="tick" data-key="tk-${b.id}"><div><span class="eyebrow">Ulaznica</span><h3>${me().name}</h3><p>${e.title}<br>${fmtDay(e.date)}${e.place ? ` · ${e.place}` : ''}</p>${b.in ? chip('Dolazak zabilježen') : h`<small class="muted">Pokažite kod na ulazu. U njemu je samo oznaka vaše prijave.</small>`}</div>${qrSvg(`${location.origin}/?ulaznica=${b.id}`, 180)}</section>`;
+const ticket = (e, b) => h`<section class="tick" data-key="tk-${b.id}"><div><span class="eyebrow">Ulaznica</span><h3>${me().name}</h3><p>${e.title}<br>${fmtDay(e.date)}${e.place ? ` · ${e.place}` : ''}</p>${b.in ? chip('Dolazak zabilježen') : h`<small class="muted">Pokažite kod na ulazu. U njemu je samo oznaka vaše prijave.</small>`}</div>${qrSvg(`${location.origin}${DEMO ? '/demo' : '/'}?ulaznica=${b.id}`, 180)}</section>`;
 function tkRead() { const q = new URLSearchParams(location.search); if (!q.has('ulaznica')) return; S.tk = q.get('ulaznica').slice(0, 160); history.replaceState(null, '', location.pathname); }
 function tkShow(id) {
   if (!['admin', 'advisor'].includes(role())) return go('dogadaji');

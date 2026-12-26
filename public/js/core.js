@@ -31,10 +31,12 @@ const sum = a => a.reduce((x, y) => x + y, 0);
 const by = (k, dir = 1) => (a, b) => (a[k] > b[k] ? 1 : a[k] < b[k] ? -1 : 0) * dir;
 const initials = n => String(n || '?').replace(/\b(prof|dr|sc)\.\s*/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
 const safeUrl = u => /^https:\/\/[^\s]+$/i.test(String(u || '')) ? u : '';
+/* /demo: izmišljeni podaci, zasebna pohrana, bez poslužitelja (demo.js) */
+const DEMO = /^\/demo\/?$/.test(location.pathname), memS = () => DEMO ? sessionStorage : localStorage;
 const mem = {
-  get(k, d) { try { const v = localStorage.getItem('kompas.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('kompas.' + k, JSON.stringify(v)); return true; } catch { return false; } },
-  del(k) { try { localStorage.removeItem('kompas.' + k); } catch { } }
+  get(k, d) { try { const v = memS().getItem('kompas.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { memS().setItem('kompas.' + k, JSON.stringify(v)); return true; } catch { return false; } },
+  del(k) { try { memS().removeItem('kompas.' + k); } catch { } }
 };
 
 /* ---------- ikone ---------- */

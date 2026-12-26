@@ -5,14 +5,14 @@ function draw() {
   if (S.gnew) { document.body.classList.remove('in'); paint(root, S.ui.role ? authView(S.ui.role) : loginView()); return drawModal(); }
   if (SES && !S.ready) return paint(root, h`<div class="splash"><img src="data/fazos-mark.svg" width="41" height="82" alt=""><b>FAZOS KOMPAS</b><p>${S.dberr || (S.slow ? 'Baza još ne odgovara. Provjerite internetsku vezu.' : 'Učitavam podatke…')}</p>${(S.slow || S.dberr) && h`<div class="acts">${btn('retry', 'Pokušaj ponovno', { cls: 'pri' })}${btn('logout', 'Odjava')}</div>`}</div>`);
   if (u && S.ready) plUse(u);
-  if (!SES || !u) { document.body.classList.remove('in'); paint(root, loginView()); return drawModal(); }
+  if (!SES || !u) { document.body.classList.remove('in'); paint(root, DEMO ? typeof demoHome === 'function' && demoHome() || '' : loginView()); return drawModal(); }
   if (!act(u)) { document.body.classList.remove('in'); paint(root, waitView(u)); return drawModal(); }
   if (!NAV[u.role].includes(S.route)) S.route = 'ploca';
   document.body.classList.add('in');
   if (S.tk) { const t = S.tk; S.tk = ''; setTimeout(() => tkShow(t)); }
   const ch = S.p.convo && S.route === 'poruke' && one('convos', S.p.convo);
   if (ch && (ch.at || 0) > (ch.read?.[S.uid] || 0) && document.visibilityState === 'visible' && !S.ui.rd) { S.ui.rd = true; patch('convos', ch.id, { read: { [S.uid]: now() } }).catch(() => { }).finally(() => { S.ui.rd = false; }); scrollChat(); }
-  paint(root, shell()); drawModal();
+  paint(root, DEMO ? h`${demoBar()}${shell()}` : shell()); drawModal();
 }
 addEventListener('hashchange', () => { const r = location.hash.slice(1); if (me() && VIEWS[r] && r !== S.route) { if (modal) closeModal(); leaveRoom(); S.route = r; S.p = {}; draw(); scrollTo(0, 0); } });
 document.addEventListener('visibilitychange', () => { if (S.ready) changed(); });

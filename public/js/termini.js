@@ -49,7 +49,7 @@ const free = (t, x, tm) => t.cap - (tm.get(t.id) || 0) + (inSlot(x).includes(t.i
 const slotsFor = (x, e, l) => dipOnly(e, x) ? [] : termini(e).filter(t => !t.l || !l || t.l === l).map(t => ({ t, f: fitDays(t.visits, x) })).filter(q => q.f).sort((a, b) => b.f - a.f);
 const prOpen = () => { const p = prk(), d = isoDay(); return !!p.open && (!p.from || p.from <= d) && (!p.until || d <= p.until); };
 const prWhen = () => { const p = prk(), d = isoDay(); return !p.open ? 'Prijave su zatvorene.' : p.from > d ? `Prijave se otvaraju ${fmtDay(p.from)}` : p.until && d > p.until ? `Prijave su zatvorene od ${fmtDay(p.until)}` : p.until ? `Prijave su otvorene do ${fmtDay(p.until)}` : 'Prijave su otvorene.'; };
-const plUrl = e => `${location.origin}/praksa${e ? '/' + pKey(e) : ''}`;
+const plUrl = e => DEMO ? `${location.origin}/demo?praksa=${e ? pKey(e) : ''}` : `${location.origin}/praksa${e ? '/' + pKey(e) : ''}`;
 ACT.plCopy = d => copy(plUrl(d.e), d.e ? `Kopiran je link za prijavu: ${d.e}` : 'Kopiran je link za prijavu prakse.');
 ACT.plShare = d => navigator.share({ title: 'Prijava za stručnu praksu', text: `Prijava za stručnu praksu${d.e ? `: ${d.e}` : ''}, ${prk().term}`, url: plUrl(d.e) }).catch(() => { });
 const plBtns = (e, cls = 'sm') => h`${btn('plCopy', 'Kopiraj link', { cls, icon: 'copy', data: { e } })}${!!navigator.share && btn('plShare', 'Podijeli', { cls, icon: 'send', data: { e } })}`;

@@ -13,6 +13,7 @@ const one = (c, id) => id ? D[c].get(id) : undefined;
 let SES = mem.get('ses', null), refreshing = null;
 const saveSes = x => { SES = x && { a: x.access_token, r: x.refresh_token, u: x.user?.id || SES?.u, e: now() + (x.expires_in || 3600) * 1000, ...(SES?.g && !x.user?.id || SES?.g && x.user?.id === SES.u ? { g: 1 } : {}) }; x ? mem.set('ses', SES) : mem.del('ses'); };
 async function http(path, { method = 'POST', body, auth = true, raw, headers = {} } = {}) {
+  if (DEMO) return demoHttp(path, { body });
   const had = auth && SES; if (had && SES.e - now() < 60000) await refresh(); if (had && !SES) expired();
   const h = { apikey: CFG.key, ...headers }; if (auth && SES) h.Authorization = 'Bearer ' + SES.a; if (body && !raw) h['Content-Type'] = 'application/json';
   let r; try { r = await fetch(CFG.url + path, { method, headers: h, body: raw ? body : body && JSON.stringify(body) }); } catch { throw { code: 'net', message: 'Nema veze s poslužiteljem. Provjerite internet.' }; }
@@ -84,6 +85,7 @@ const changed = () => { if (!drawTimer) drawTimer = requestAnimationFrame(() => 
 const wipeMem = () => { for (const c of COLS) D[c] = new Map(); DB.since = null; S.ready = false; };
 async function boot() {
   S.mode = 'supa'; DB = new ServerDB();
+  if (DEMO) { await loadScript('js/demo.js'); await demoBoot(); const t = async () => { if (SES) await DB.pull(); setTimeout(t, 4000); }; return void t(); }
   api('status').then(r => { S.cap.sample = r.ai ? askAi() : null; changed(); }).catch(() => { });
   fetch(CFG.url + '/auth/v1/settings', { headers: { apikey: CFG.key } }).then(r => r.json()).then(r => { S.cap.google = !!r?.external?.google; changed(); }).catch(() => { });
   await googleBack();
@@ -104,7 +106,7 @@ function askAi() {
   return f;
 }
 /* slike u privatnom spremniku; poveznica vrijedi sat vremena */
-async function putImage(blob) { const id = `${S.uid}/${rid()}${Math.random().toString(36).slice(2, 10)}.jpg`; await http('/storage/v1/object/slike/' + id, { body: blob, raw: true, headers: { 'Content-Type': 'image/jpeg' } }); return { id }; }
+async function putImage(blob) { if (DEMO) return { id: await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); }) }; const id = `${S.uid}/${rid()}${Math.random().toString(36).slice(2, 10)}.jpg`; await http('/storage/v1/object/slike/' + id, { body: blob, raw: true, headers: { 'Content-Type': 'image/jpeg' } }); return { id }; }
 const PIC = new Map(); let picWant = new Set(), picT = 0;
 function picSign() { picT = 0; const paths = [...picWant]; picWant = new Set(); http('/storage/v1/object/sign/slike', { body: { expiresIn: 3600, paths } }).then(r => { r.forEach(x => PIC.set(x.path, { u: x.signedURL ? CFG.url + '/storage/v1' + x.signedURL : '', t: now() })); changed(); }).catch(() => { }); }
 
