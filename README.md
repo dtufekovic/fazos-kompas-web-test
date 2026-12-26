@@ -34,3 +34,7 @@ Bez ključa simulatori i generatori rade po pravilima (`public/js/vjezba.js`): b
 ## Osobni podaci
 
 U ovaj repozitorij ne stavljajte prijave studenata, potpisane uputnice ni ključeve.
+
+## Životopis na engleskom i njemačkom
+
+Stalni dijelovi i stručni pojmovi prevode se iz `public/js/rjecnik.js` (hrvatski | engleski | njemački, oblik `a/b` za muški i ženski rod). Slobodan tekst je prijedlog (AI ili prevoditelj u pregledniku) koji korisnik mora potvrditi prije preuzimanja (`public/js/prijevod.js`).

@@ -260,3 +260,7 @@ main{padding:14px 16px calc(96px + env(safe-area-inset-bottom))}.view{gap:14px}
 /* ulaznica s QR kodom */
 .tick{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:2px dashed var(--line)}.tick>div{flex:1 1 220px}.tick h3{font-size:19px;margin:4px 0}.tick p{margin:0 0 8px}.tick .chip{margin:0}
 .paper{overflow:hidden}.sheet .ecv{border:1px solid var(--line);border-radius:14px}
+/* jezik životopisa i prijevod */
+.lng{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:14px}.lng button{border:0;background:none;color:inherit;font:inherit;padding:9px 16px;border-radius:10px;cursor:pointer;min-height:40px}.lng button[aria-pressed=true]{background:var(--g);color:#fff}
+.trl{display:grid;gap:12px}.trr{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:7px}.trr>small{color:var(--mut)}.trr>p{margin:0;overflow-wrap:anywhere}.trr textarea{width:100%;font:inherit;color:inherit;background:light-dark(#f7faf4,#14241b);border:1px solid var(--line);border-radius:10px;padding:10px 12px;resize:vertical}.trr .trw{color:light-dark(#9b3412,#f5b48f);font-size:14px}.trd summary{cursor:pointer;padding:8px 0;font-weight:600}.trd .trl{margin-top:8px}.outs button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:480px){.lng{display:flex}.lng button{flex:1;padding:9px 6px}}

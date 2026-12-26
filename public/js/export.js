@@ -11,7 +11,7 @@ const csv = rows => '\ufeff' + rows.map(r => r.map(c => { const s = String(c ?? 
 /* ---------- PDF s hrvatskim slovima ---------- */
 const PDFF = {};
 const pdfFonts = u => PDFF[u] ||= fetch(u).then(r => r.json()).catch(e => { delete PDFF[u]; throw e; });
-async function PDF({ font = 'data/pdf-font.json', foot: hasFoot = true } = {}) {
+async function PDF({ font = 'data/pdf-font.json', foot: hasFoot = true, lang = 'hr-HR' } = {}) {
   const pdfFont = await pdfFonts(font), FK = Object.keys(pdfFont), I0 = 3 + 5 * FK.length;
   const W = 595, H = 842, M = 48, pages = [], imgs = [], links = []; let ops, y;
   const F = b => pdfFont[b] || pdfFont[b ? 'bold' : 'regular'];
@@ -67,7 +67,7 @@ async function PDF({ font = 'data/pdf-font.json', foot: hasFoot = true } = {}) {
       const zip = async u => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
       push('%PDF-1.7\n'); push(new Uint8Array([37, 226, 227, 207, 211, 10]));
       const base = I0 + imgs.length, kids = pages.map((_, i) => `${base + i * 2} 0 R`).join(' ');
-      obj(1, '<</Type/Catalog/Pages 2 0 R/Lang(hr-HR)>>'); obj(2, `<</Type/Pages/Count ${pages.length}/Kids[${kids}]>>`);
+      obj(1, `<</Type/Catalog/Pages 2 0 R/Lang(${lang})>>`); obj(2, `<</Type/Pages/Count ${pages.length}/Kids[${kids}]>>`);
       let n = 3;
       for (const b of FK) {
         const f = F(b), bin = Uint8Array.from(atob(f.b64), c => c.charCodeAt(0)), z = await zip(bin);
@@ -119,14 +119,15 @@ function cvBlocks(cv) {
   return out;
 }
 const cvHead = cv => { const p = cv.personal || {}; return { name: [p.first, p.last].filter(Boolean).join(' '), line: [p.email, p.phone, [p.address, [p.zip, p.city].filter(Boolean).join(' '), p.country].filter(Boolean).join(', '), p.linkedin, p.web].filter(Boolean).join(' · ') }; };
-async function cvExport(u, cv, fmt) {
-  const hd = cvHead(cv), bl = cvBlocks(cv), fn = 'cv-' + fileName(hd.name || u.name); hd.name ||= u.name;
-  if (fmt === 'pdf') return saveFile(fn + '.pdf', await cvPdf(cvModel(u, cv), await photoJpeg(u), await logoJpeg()));
+async function cvExport(u, cv, fmt, lang = 'hr') {
+  if (trLeft(u, lang)) fail('Prijevod još nije dovršen. Potvrdite preostale dijelove.');
+  const hd = cvHead(cv), bl = lang === 'hr' ? cvBlocks(cv) : cvPlain(cvModel(u, cv, lang)), fn = 'cv-' + fileName(hd.name || u.name) + (lang === 'hr' ? '' : '-' + lang); hd.name ||= u.name;
+  if (fmt === 'pdf') return saveFile(fn + '.pdf', await cvPdf(cvModel(u, cv, lang), await photoJpeg(u), await logoJpeg()));
   if (fmt === 'klas') { const p = await PDF(), k = [20, 20, 20]; p.text(hd.name, { s: 21, b: true, c: k, gap: 2 }); p.text(hd.line, { s: 9.5, c: [70, 70, 70], gap: 8 }); for (const b of bl) { p.text(b.t.toUpperCase(), { s: 10.5, b: true, c: k, gap: 3 }); for (const i of b.items) { if (i.h) p.text(i.h, { s: 10.5, b: true, c: k, gap: 0, x: 10 }); if (i.sub) p.text(i.sub, { s: 9, c: [80, 80, 80], gap: 1, x: 10 }); i.lines.forEach(l => p.text(l, { gap: 1, x: 10, c: k })); p.text('', { s: 3, gap: 0 }); } p.text('', { s: 3, gap: 2 }); } return saveFile(fn + '-klasicni.pdf', await p.blob()); }
   if (fmt === 'xml') return saveFile(fn + '.xml', cvXml(cv, hd.name));
   if (fmt === 'li') return saveFile(fn + '-linkedin.txt', liText(u, cv));
-  if (fmt === 'docx') return saveFile(fn + '.docx', await cvDocx(cvModel(u, cv), await photoJpeg(u), await logoJpeg()));
-  if (fmt === 'html') { const ph = await photoJpeg(u), b64 = d => { let r = ''; for (let i = 0; i < d.length; i += 8192) r += String.fromCharCode(...d.subarray(i, i + 8192)); return btoa(r); }, lg = await fetch('data/fazos-logo.svg').then(r => r.text()).catch(() => ''); return saveFile(fn + '.html', String(h`<!DOCTYPE html><html lang="hr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${hd.name} – životopis</title><style>${raw(CVCSS)}body{margin:0;background:#eef1ec}.ecv{max-width:793px;margin:0 auto}@media print{body{background:#fff}}</style>${cvHtml(cvModel(u, cv), ph && 'data:image/jpeg;base64,' + b64(ph.data), 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(lg))))}</html>`)); }
+  if (fmt === 'docx') return saveFile(fn + '.docx', await cvDocx(cvModel(u, cv, lang), await photoJpeg(u), await logoJpeg()));
+  if (fmt === 'html') { const ph = await photoJpeg(u), b64 = d => { let r = ''; for (let i = 0; i < d.length; i += 8192) r += String.fromCharCode(...d.subarray(i, i + 8192)); return btoa(r); }, lg = await fetch('data/fazos-logo.svg').then(r => r.text()).catch(() => ''); return saveFile(fn + '.html', String(h`<!DOCTYPE html><html lang="${lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${hd.name} – ${CVL[lang].cv}</title><style>${raw(CVCSS)}body{margin:0;background:#eef1ec}.ecv{max-width:793px;margin:0 auto}@media print{body{background:#fff}}</style>${cvHtml(cvModel(u, cv, lang), ph && 'data:image/jpeg;base64,' + b64(ph.data), 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(lg))))}</html>`)); }
   if (fmt === 'txt') return saveFile(fn + '.txt', [hd.name, hd.line, ...bl.flatMap(b => ['', b.t.toUpperCase(), ...b.items.flatMap(i => [i.h, i.sub, ...i.lines].filter(Boolean))])].join('\n'));
   return saveFile(fn + '.json', JSON.stringify(cv, null, 2));
 }

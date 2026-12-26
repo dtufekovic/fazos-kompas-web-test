@@ -3,44 +3,48 @@
    Mjere u točkama (pt) odgovaraju uzorku koji je zadao fakultet. */
 
 const MJG = ['siječnja', 'veljače', 'ožujka', 'travnja', 'svibnja', 'lipnja', 'srpnja', 'kolovoza', 'rujna', 'listopada', 'studenoga', 'prosinca'];
-const isIso = v => /^\d{4}-\d\d-\d\d$/.test(v || ''), dMon = v => isIso(v) ? `${MJG[+v.slice(5, 7) - 1]} ${v.slice(0, 4)}.` : String(v || ''), dDay = v => isIso(v) ? `${+v.slice(8)}. ${dMon(v)}` : String(v || '');
+let cvL; /* jezik životopisa koji se upravo slaže (CVL u prijevod.js) */
+const isIso = v => /^\d{4}-\d\d-\d\d$/.test(v || ''), dMon = v => isIso(v) ? cvL.my(cvL.mon[+v.slice(5, 7) - 1], v.slice(0, 4)) : yr(v), dDay = v => isIso(v) ? cvL.day(+v.slice(8), dMon(v)) : String(v || '');
+const yr = v => cvL.low ? String(v || '') : kPeriod(String(v || ''), cvL.code.slice(0, 2)) || String(v || '');
 const bul = (...t) => t.flatMap(x => String(x || '').split(/\n+/)).map(l => l.replace(/^\s*[-•*–]\s+/, '').trim()).filter(Boolean);
-const spanM = x => !x.from && !x.to ? [] : !x.from ? [`[ ${dMon(x.to)} ]`] : [`[ ${dMon(x.from)} –`, `${x.to ? dMon(x.to) : 'Trenutačno'} ]`];
-const spanY = x => { const y = v => isIso(v) ? v.slice(0, 4) : v; return !x.from && !x.to ? [] : [`[ ${[y(x.from), x.to ? y(x.to) : 'Trenutačno'].filter(Boolean).join(' – ')} ]`]; };
-const one1 = v => v ? [`[ ${v} ]`] : [];
-const kvs = (...a) => a.filter(([, v]) => v);
+const spanM = x => !x.from && !x.to ? [] : !x.from ? [`[ ${dMon(x.to)} ]`] : [`[ ${dMon(x.from)} –`, `${x.to ? dMon(x.to) : cvL.now} ]`];
+const spanY = x => { const y = v => isIso(v) ? v.slice(0, 4) : yr(v); return !x.from && !x.to ? [] : [`[ ${[y(x.from), x.to ? y(x.to) : cvL.now].filter(Boolean).join(' – ')} ]`]; };
+const one1 = v => v ? [`[ ${yr(v)} ]`] : [];
+const kvs = (...a) => a.filter(([, v]) => v).map(([k, v]) => [cvL.kv(k), v]);
 /* kategorije vozačke dozvole po vrsti vozila */
 const VEH = [['Motocikli', /^(AM|A1|A2|A)$/], ['Automobili', /^(B1|B|BE|B\+E)$/], ['Kamioni', /^(C1|C|CE|C1E|C\+E)$/], ['Autobusi', /^(D1|D|DE|D1E)$/], ['Traktori i radni strojevi', /^(F|G)$/], ['Tramvaji', /^H$/]];
 const licOf = t => { const a = String(t || '').toUpperCase().split(/[\s,;/]+|\bI\b/).map(x => x.replace(/[^A-Z0-9+]/g, '')).filter(Boolean), g = VEH.map(([l, re]) => [l, a.filter(x => re.test(x)).join(', ')]).filter(([, v]) => v); return g.length && a.every(x => VEH.some(([, re]) => re.test(x))) ? g : t ? [['Kategorije', String(t)]] : []; };
 
 /* jedan opis životopisa za sve oblike */
-function cvModel(u, cv) {
+function cvModel(u, cv, lang = 'hr') {
+  cvL = CVL[lang]; const L = cvL, low = x => L.low ? x.toLowerCase() : x;
   const p = cv.personal || {}, adr = [p.address, p.zip, p.city, p.country].filter(Boolean).join(', '), ln = v => String(v || '').replace(/\/$/, ''), S1 = {
     about: v => ({ k: 'text', t: bul(v.summary, v.goal) }),
     work: v => v.map(x => ({ d: spanM(x), h: x.title, o: x.org, kv: kvs(['Mjesto', x.place], ['Zemlja', x.country]), li: bul(x.desc, x.wins) })),
-    edu: v => v.map(x => ({ d: spanY(x), h: x.degree || x.title, o: x.org, kv: kvs(['Adresa', x.addr], ['Studij', x.degree && x.title !== x.degree && x.title], ['Razina', x.level], ['Prosjek ocjena', x.gpa], ['Tema završnog rada', x.thesis]), li: bul(x.desc) })),
-    lang: v => { const nat = v.filter(x => x.title && isNat(x)), oth = v.filter(x => x.title && !isNat(x)); return { k: 'lang', nat: nat.map(x => x.title.toLowerCase()).join(', '), oth: oth.map(x => ({ h: x.title.toLowerCase(), l: [[['SLUŠANJE', x.listen], ['ČITANJE', x.read], ['PISANJE', x.write]], [['GOVORNA PRODUKCIJA', x.speak], ['GOVORNA INTERAKCIJA', x.talk]]].map(r => r.filter(([, q]) => q)).filter(r => r.length) })) }; },
-    digital: v => joinT(v), pro: v => v.some(x => x.desc) ? v.map(x => ({ d: [], h: x.title, kv: kvs(['Razina', x.level]), li: bul(x.desc) })) : joinT(v), hobby: v => v.some(x => x.desc) ? v.map(x => ({ d: [], h: x.title, kv: [], li: bul(x.desc) })) : joinT(v),
+    edu: v => v.map(x => ({ d: spanY(x), h: x.degree || x.title, o: x.org, kv: kvs(['Adresa', x.addr], ['Studij', x.degree && x.title !== x.degree && x.title], ['Razina', x.level], ['Prosjek ocjena', x.gpa && L.gpa ? L.gpa(x.gpa) : x.gpa], ['Tema završnog rada', x.thesis]), li: bul(x.desc) })),
+    lang: v => { const nat = v.filter(x => x.title && isNat(x)), oth = v.filter(x => x.title && !isNat(x)); return { k: 'lang', nat: nat.map(x => low(x.title)).join(', '), oth: oth.map(x => ({ h: low(x.title), l: [[[L.cef[0], x.listen], [L.cef[1], x.read], [L.cef[2], x.write]], [[L.cef[3], x.speak], [L.cef[4], x.talk]]].map(r => r.filter(([, q]) => q)).filter(r => r.length) })) }; },
+    digital: v => joinT(v), pro: v => v.some(x => x.desc) ? v.map(x => ({ d: [], h: x.title, kv: kvs(['Razina', x.level && lvl(x.level)]), li: bul(x.desc) })) : joinT(v), hobby: v => v.some(x => x.desc) ? v.map(x => ({ d: [], h: x.title, kv: [], li: bul(x.desc) })) : joinT(v),
     soft: v => v.some(x => x.desc || x.proof) ? v.map(x => ({ d: [], h: x.title, kv: [], li: bul(x.desc, x.proof) })) : joinT(v),
     projects: v => v.map(x => ({ d: spanM(x), h: x.title, o: x.org, kv: kvs(['Uloga', x.role]), li: bul(x.desc, x.wins) })),
     pubs: v => v.map(x => ({ d: one1(x.year), h: x.title, o: x.org, kv: kvs(['Poveznica', x.link]), li: [] })), conf: v => v.map(x => ({ d: one1(x.year), h: x.title, o: x.org, kv: kvs(['Uloga', x.role]), li: [] })),
     certs: v => v.map(x => ({ d: one1(dMon(x.from)), h: x.title, o: x.org, kv: kvs(['Broj certifikata', x.num]), li: [] })), vol: v => v.map(x => ({ d: one1(x.period), h: x.role || x.title, o: x.role && x.title, kv: [], li: bul(x.desc) })),
     awards: v => v.map(x => ({ d: one1(x.year), h: x.title, o: x.org, kv: [], li: bul(x.desc) })), member: v => v.map(x => ({ d: one1(x.period), h: x.role || x.title, o: x.role && x.title, kv: [], li: [] })),
-    licence: v => ({ k: 'lic', l: licOf(v.cats) })
+    licence: v => ({ k: 'lic', l: licOf(v.cats).map(([k, x]) => [L.veh(k), x]) })
   }, secs = [];
   for (const s of CV) {
     const v = cv[s.k]; if (s.k === 'personal' || !v || Array.isArray(v) && !v.some(x => x.title)) continue;
-    const b = S1[s.k](s.one ? v : v.filter(x => x.title)), m = Array.isArray(b) ? { k: 'items', a: b } : b; if (m.k === 'text' && !m.t.length || m.k === 'lic' && !m.l.length) continue; secs.push({ n: s.l.toUpperCase(), ...m });
+    const b = S1[s.k](s.one ? v : v.filter(x => x.title)), m = Array.isArray(b) ? { k: 'items', a: b } : b; if (!L.low && m.a) m.a.forEach(x => { if (!/^(univ|mag|bacc|dipl)\b/.test(x.h)) x.h = x.h[0].toUpperCase() + x.h.slice(1); }); if (m.k === 'text' && !m.t.length || m.k === 'lic' && !m.l.length) continue; secs.push({ n: L.sec(s).toUpperCase(), ...m });
   }
   const mail = p.email || u.email, tel = p.phone || u.phone, url = x => safeUrl(/^https?:/.test(x) ? x : 'https://' + x);
   return {
-    name: [p.first, p.last].filter(Boolean).join(' ') || u.name, secs,
-    rows: [[adr && { i: 'pin', l: p.address ? 'Kućna adresa:' : 'Mjesto:', v: adr }], [mail && { i: 'mail', l: 'E-adresa:', v: mail, u: 'mailto:' + mail }, tel && { i: 'tel', l: 'Telefonski broj:', v: tel }], [p.linkedin && { i: 'web', l: 'LinkedIn:', v: ln(p.linkedin), u: url(p.linkedin) }], [p.web && { i: 'web', l: 'Web:', v: ln(p.web), u: url(p.web) }]].map(r => r.filter(Boolean)).filter(r => r.length),
-    facts: kvs(['Spol', p.sex], ['Datum rođenja', dDay(p.birth)], ['Državljanstvo', p.nation])
+    L, name: [p.first, p.last].filter(Boolean).join(' ') || u.name, secs,
+    rows: [[adr && { i: 'pin', l: p.address ? L.home : L.city, v: adr }], [mail && { i: 'mail', l: L.mail, v: mail, u: 'mailto:' + mail }, tel && { i: 'tel', l: L.tel, v: tel }], [p.linkedin && { i: 'web', l: 'LinkedIn:', v: ln(p.linkedin), u: url(p.linkedin) }], [p.web && { i: 'web', l: 'Web:', v: ln(p.web), u: url(p.web) }]].map(r => r.filter(Boolean)).filter(r => r.length),
+    facts: [[L.sex, L.sx?.[p.sex] || p.sex], [L.birth, dDay(p.birth)], [L.nation, p.nation]].filter(([, v]) => v)
   };
 }
 const isNat = x => x.native === 'Da' || /^hrvatski/i.test(x.title) && !['listen', 'read', 'talk', 'speak', 'write'].some(k => x[k]);
-const joinT = v => ({ k: 'text', join: true, t: [v.map(x => x.title + (x.level ? ` (${x.level.toLowerCase()})` : '')).join(' | ')] });
+const lvl = x => cvL.lv?.[x] || x;
+const joinT = v => ({ k: 'text', join: true, t: [v.map(x => x.title + (x.level ? ` (${lvl(x.level).replace(/^\p{Lu}/u, c => cvL.low ? c.toLowerCase() : c)})` : '')).join(' | ')] });
 
 /* sitne ikone zaglavlja u polju 12 x 12: [putanja, f = ispuna | bijela crta | crta] */
 const CVI = {
@@ -57,17 +61,17 @@ const CVCSS = `.ecv{--g:#3b9e80;background:#fff;color:#565656;font:400 14px/1.36
 @media(max-width:640px){.ecv{padding:18px 16px 26px}.ecv .k-lg{height:48px}.ecv .k-hd,.ecv .k-hd.k-no{grid-template-columns:1fr;padding:0;row-gap:12px}.ecv .k-ph{justify-self:start;width:112px;height:112px}.ecv .k-st,.ecv .k-it{grid-template-columns:1fr}.ecv .k-st h3,.ecv .k-dt{text-align:left}.ecv .k-st i{margin:4px 0}.ecv .k-it.k-d1 .k-bd,.ecv .k-it.k-d2 .k-bd{padding-top:2px}.ecv .k-dt br{display:none}.ecv .k-em{display:none}}`;
 function cvHtml(m, photo, lg) {
   const kv = ([k, v]) => h`<p class="k-kv"><b>${k}:</b> ${/^https?:/.test(v) ? h`<a href="${safeUrl(v)}" target="_blank" rel="noopener">${v}</a>` : v}</p>`, bd = s => s.k === 'items' ? s.a.map(x => h`<div class="k-it k-d${x.d.length}"><div class="k-dt${x.d.length ? '' : ' k-em'}">${x.d[0]}${x.d[1] && h` <br>${x.d[1]}`}</div><div class="k-bd"><h4>${x.h}</h4>${x.o && h`<p class="k-or">${x.o}</p>`}${x.kv.map(kv)}${x.li.length > 0 && h`<ul>${x.li.map(l => h`<li>${l}</li>`)}</ul>`}</div></div>`)
-    : h`<div class="k-it"><div class="k-dt k-em"></div><div class="k-bd k-tx">${s.k === 'text' ? s.t.map(t => h`<p>${t}</p>`) : s.k === 'lic' ? s.l.map(kv) : h`${s.nat && h`<p class="k-kv" style="margin-bottom:12px"><b>Materinski jezik/jezici:</b> ${s.nat}</p>`}${s.oth.length > 0 && h`<p style="margin-bottom:6px"><b>Drugi jezici:</b></p>`}${s.oth.map(o => h`<h4 style="margin-bottom:5px">${o.h}</h4>${o.l.map(r => h`<p class="k-lv">${r.map(([k, v]) => h`<span><b>${k}</b> ${v}</span> `)}</p>`)}`)}`}</div></div>`;
-  return h`<article class="ecv"><img class="k-lg" src="${lg || 'data/fazos-logo.svg'}" alt="Fakultet agrobiotehničkih znanosti Osijek"><div class="k-hd${photo ? '' : ' k-no'}">${photo && h`<img class="k-ph" src="${photo}" alt="">`}<div><h2>${m.name}</h2>${m.rows.map(r => h`<div class="k-ct">${r.map(c => h`<span>${cvIco(c.i)}<b>${c.l}</b> ${c.u ? h`<a href="${c.u}" target="_blank" rel="noopener">${c.v}</a>` : c.v}</span>`)}</div>`)}${m.facts.length > 0 && h`<div class="k-ct">${m.facts.map(([k, v]) => h`<span><b>${k}:</b> ${v}</span>`)}</div>`}</div></div>${m.secs.map(s => h`<section><div class="k-st"><h3>${s.n}</h3><i></i></div>${bd(s)}</section>`)}</article>`;
+    : h`<div class="k-it"><div class="k-dt k-em"></div><div class="k-bd k-tx">${s.k === 'text' ? s.t.map(t => h`<p>${t}</p>`) : s.k === 'lic' ? s.l.map(kv) : h`${s.nat && h`<p class="k-kv" style="margin-bottom:12px"><b>${m.L.nat}</b> ${s.nat}</p>`}${s.oth.length > 0 && h`<p style="margin-bottom:6px"><b>${m.L.oth}</b></p>`}${s.oth.map(o => h`<h4 style="margin-bottom:5px">${o.h}</h4>${o.l.map(r => h`<p class="k-lv">${r.map(([k, v]) => h`<span><b>${k}</b> ${v}</span> `)}</p>`)}`)}`}</div></div>`;
+  return h`<article class="ecv" lang="${m.L.code}"><img class="k-lg" src="${lg || 'data/fazos-logo.svg'}" alt="Fakultet agrobiotehničkih znanosti Osijek"><div class="k-hd${photo ? '' : ' k-no'}">${photo && h`<img class="k-ph" src="${photo}" alt="">`}<div><h2>${m.name}</h2>${m.rows.map(r => h`<div class="k-ct">${r.map(c => h`<span>${cvIco(c.i)}<b>${c.l}</b> ${c.u ? h`<a href="${c.u}" target="_blank" rel="noopener">${c.v}</a>` : c.v}</span>`)}</div>`)}${m.facts.length > 0 && h`<div class="k-ct">${m.facts.map(([k, v]) => h`<span><b>${k}:</b> ${v}</span>`)}</div>`}</div></div>${m.secs.map(s => h`<section><div class="k-st"><h3>${s.n}</h3><i></i></div>${bd(s)}</section>`)}</article>`;
 }
 let cvFontOn = 0;
 function cvFace() { if (cvFontOn) return; cvFontOn = 1; const st = document.createElement('style'); st.textContent = CVCSS; document.head.append(st); pdfFonts('data/cv-font.json').then(f => Promise.all([['regular', '400', 'normal'], ['bold', '700', 'normal'], ['italic', '700', 'italic']].map(async ([k, weight, style]) => document.fonts.add(await new FontFace('KOMPAS CV', Uint8Array.from(atob(f[k].b64), c => c.charCodeAt(0)).buffer, { weight, style }).load())))).catch(() => { cvFontOn = 2; }); }
-function cvDoc(u, cv) { cvFace(); return cvHtml(cvModel(u, cv), u.photo && picUrl(u.photo)); }
+function cvDoc(u, cv, lang) { cvFace(); return cvHtml(cvModel(u, cv, lang), u.photo && picUrl(u.photo)); }
 
 /* ---------- PDF ---------- */
 async function logoJpeg() { try { const im = new Image(); im.src = 'data/fazos-logo.svg'; await im.decode(); const c = document.createElement('canvas'); c.width = 924; c.height = 504; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 924, 504); g.drawImage(im, 0, 0, 924, 504); const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .93)); return { w: 924, h: 504, data: new Uint8Array(await b.arrayBuffer()) }; } catch { return null; } }
 async function cvPdf(m, photo, logo) {
-  const p = await PDF({ font: 'data/cv-font.json', foot: false }), G = [59, 158, 128], C1 = [64, 64, 64], C2 = [86, 86, 86], C3 = [107, 107, 107], CL = [12, 86, 165], X = 145, R = 561.3, LX = 140.4, LIM = 792, s0 = 9.97, s1 = 10.97;
+  const p = await PDF({ font: 'data/cv-font.json', foot: false, lang: m.L.code }), G = [59, 158, 128], C1 = [64, 64, 64], C2 = [86, 86, 86], C3 = [107, 107, 107], CL = [12, 86, 165], X = 145, R = 561.3, LX = 140.4, LIM = 792, s0 = 9.97, s1 = 10.97;
   /* tekst s više stilova, prelomljen na širinu */
   const rich = (parts, w) => {
     const out = [[]]; let x = 0; const words = parts.flatMap(q => String(q.t).split(/(\s+)/).filter(Boolean).map(t => ({ ...q, t })));
@@ -93,7 +97,7 @@ async function cvPdf(m, photo, logo) {
     }
     y += 19.95;
   }
-  if (m.facts.length) for (const l of rich(m.facts.flatMap(([k, v], i) => [i && { t: '   ', wide: 1 }, { t: `${k}: `, f: 'bold' }, { t: v }].filter(Boolean)), R - hx)) { draw(l, hx, y); y += 13.5; } else y -= 6;
+  if (m.facts.length) { let x = hx; for (const [k, v] of m.facts) { const a = p.width(`${k}: `, s0, 'bold'), w = a + p.width(v, s0); if (x > hx && x + w > R) { x = hx; y += 13.5; } p.put(x, y, `${k}: `, { s: s0, f: 'bold', c: C2 }); rich([{ t: v }], Math.max(60, R - x - a)).forEach((l, i) => { if (i) y += 12.47; draw(l, x + a, y); }); x += w + 8.5; } y += 13.5; } else y -= 6;
   y = Math.max(y + 8.4, photo ? 182 : 0) - 0.01; let fresh = true;
   /* redci: [razmak od prethodnog retka, crtanje]; skupina ostaje na istoj stranici */
   const flow = rows => { const need = rows.slice(1).reduce((a, r) => a + r[0], fresh ? 0 : rows[0][0]); if (!fresh && y + need > LIM) { p.page(); y = 33.5; fresh = true; } rows.forEach(([dy, fn], i) => { if (i || !fresh) y += dy; if (y > LIM + 4) { p.page(); y = 33.5; } fresh = false; fn?.(y); }); };
@@ -111,13 +115,16 @@ async function cvPdf(m, photo, logo) {
     } else {
       const rows = [], add = (ls, dy, lh = 12.47, xx = X) => ls.forEach((l, i) => rows.push([i ? lh : rows.length ? dy : 0, yy => draw(l, xx, yy)]));
       if (s.k === 'text') s.t.forEach(t => add(txt([{ t }]), 17)); if (s.k === 'lic') s.l.forEach(([k, v]) => add(txt([{ t: `${k}: `, f: 'bold' }, { t: v }], 153.3), 14.96, 12.47, 153.3));
-      if (s.k === 'lang') { if (s.nat) add(txt([{ t: 'Materinski jezik/jezici: ', f: 'bold' }, { t: s.nat }]), 0); if (s.oth.length) add(txt([{ t: 'Drugi jezici:', f: 'bold' }]), 23.8); for (const o of s.oth) { add(txt(HB(o.h)), 17.8); o.l.forEach((r, i) => add(txt(r.flatMap(([k, v], j) => [j && { t: '  ', wide: 1 }, { t: `${k} `, f: 'bold', c: C3 }, { t: v, c: C3 }].filter(Boolean))), i ? 17.96 : 19.07)); } }
+      if (s.k === 'lang') { if (s.nat) add(txt([{ t: m.L.nat + ' ', f: 'bold' }, { t: s.nat }]), 0); if (s.oth.length) add(txt([{ t: m.L.oth, f: 'bold' }]), 23.8); for (const o of s.oth) { add(txt(HB(o.h)), 17.8); o.l.forEach((r, i) => add(txt(r.flatMap(([k, v], j) => [j && { t: '  ', wide: 1 }, { t: `${k} `, f: 'bold', c: C3 }, { t: v, c: C3 }].filter(Boolean))), i ? 17.96 : 19.07)); } }
       group.push({ rows, keep: Math.min(rows.length, s.k === 'lang' ? 5 : 2), after: 27 });
     }
     group.forEach((g, i) => { const f = g.rows.map((r, k) => k ? r : [i ? gap : 14.31, r[1]]); flow([...(i ? [] : head), ...f.slice(0, g.keep)]); f.slice(g.keep).forEach(r => flow([r])); gap = g.after; });
   }
   return p.blob();
 }
+
+/* isti sadržaj kao običan popis redaka, za klasični PDF i tekst na drugom jeziku */
+const cvPlain = m => m.secs.map(s => ({ t: s.n, items: s.k === 'items' ? s.a.map(x => ({ h: x.h, sub: [x.o, x.d.join(' ')].filter(Boolean).join(' · '), lines: [...x.kv.map(([k, v]) => `${k}: ${v}`), ...x.li.map(t => '• ' + t)] })) : [{ lines: s.k === 'text' ? s.t : s.k === 'lic' ? s.l.map(([k, v]) => `${k}: ${v}`) : [s.nat && `${m.L.nat} ${s.nat}`, ...s.oth.map(o => `${o.h}: ${o.l.flat().map(([k, v]) => `${k} ${v}`).join(', ')}`)].filter(Boolean) }] }));
 
 /* ---------- Word ---------- */
 async function cvDocx(m, photo, logo) {
@@ -129,19 +136,19 @@ async function cvDocx(m, photo, logo) {
   const cell = (w, body, { va } = {}) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${va ? `<w:vAlign w:val="${va}"/>` : ''}</w:tcPr>${body || P('')}</w:tc>`, L = 2560, D = 8330, row = (a, b, o = {}) => `<w:tr><w:trPr>${o.split ? '' : '<w:cantSplit/>'}</w:trPr>${cell(L, a, o)}${cell(D, b, o)}</w:tr>`;
   const pic = (id, im, w, hh, round) => { z.file(`word/media/${id}.jpg`, im.data); rel.push(`<Relationship Id="${id}" Type="${R}/image" Target="media/${id}.jpg"/>`); const e = v => Math.round(v * 12700), n = id === 'foto' ? 1 : 2, r = im.w / im.h, cr = !round || Math.abs(r - 1) < .01 ? '' : r > 1 ? `<a:srcRect l="${Math.round((1 - 1 / r) * 50000)}" r="${Math.round((1 - 1 / r) * 50000)}"/>` : `<a:srcRect t="${Math.round((1 - r) * 50000)}" b="${Math.round((1 - r) * 50000)}"/>`; return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="${e(w)}" cy="${e(hh)}"/><wp:docPr id="${n}" name="${id}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${n}" name="${id}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/>${cr}<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${e(w)}" cy="${e(hh)}"/></a:xfrm><a:prstGeom prst="${round ? 'ellipse' : 'rect'}"><a:avLst/></a:prstGeom>${round ? '<a:ln w="25400"><a:solidFill><a:srgbClr val="3B9E80"/></a:solidFill></a:ln>' : ''}</pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`; };
   const H4 = (t, o = {}) => P(run(t, { s: 22, b: 1, c: '404040' }), { a: 110, keep: 1, ...o }), KV = ([k, v]) => P(run(k + ': ', { b: 1 }) + (/^https?:/.test(v) ? lnk(v, safeUrl(v)) : run(v)), { a: 30 });
-  const head = P(run(m.name, { s: 32, b: 1, c: '404040' }), { a: 120 }) + m.rows.map(r => P(r.map((c, i) => (i ? run('   ') : '') + run(c.l + ' ', { b: 1 }) + lnk(c.v, c.u)).join(''), { a: 110 })).join('') + (m.facts.length ? P(m.facts.map(([k, v], i) => (i ? run('   ') : '') + run(k + ': ', { b: 1 }) + run(v)).join(''), { a: 60 }) : '');
+  const head = P(run(m.name, { s: 32, b: 1, c: '404040' }), { a: 120 }) + m.rows.map(r => P(r.map((c, i) => (i ? run('   ') : '') + run(c.l + ' ', { b: 1 }) + lnk(c.v, c.u)).join(''), { a: 110 })).join('') + (m.facts.length ? P(m.facts.map(([k, v], i) => (i ? run('   ') : '') + run(k + ':\u00a0', { b: 1 }) + run(v.replace(/ /g, '\u00a0'))).join(''), { a: 60 }) : '');
   const trs = [row(photo ? P(pic('foto', photo, 92, 92, true), { jc: 'center' }) : '', head)];
   for (const s of m.secs) {
     trs.push(row(P(run(s.n, { s: 22, b: 1, c: '404040' }), { jc: 'right', bf: 140, keep: 1 }), P('', { a: 60, x: '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="0" w:color="3B9E80"/></w:pBdr>', keep: 1 }), { va: 'bottom' }));
     if (s.k === 'items') for (const q of s.a) trs.push(row(q.d.map(d => P(run(d), { jc: 'right' })).join(''), H4(q.h, { bf: q.d.length > 1 ? 330 : q.d.length ? 90 : 20 }) + (q.o ? P(run(q.o, { s: 22, b: 1, i: 1 }), { a: 80 }) : '') + q.kv.map(KV).join('') + q.li.map(t => P(run('• ' + t), { ind: 440 })).join('') + '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="120" w:lineRule="exact"/></w:pPr></w:p>', { split: q.li.length > 6 }));
-    else trs.push(row('', s.k === 'text' ? s.t.map(t => P(run(t), { a: 80 })).join('') : s.k === 'lic' ? s.l.map(KV).join('') : (s.nat ? P(run('Materinski jezik/jezici: ', { b: 1 }) + run(s.nat), { a: 160 }) : '') + (s.oth.length ? P(run('Drugi jezici:', { b: 1 }), { a: 80 }) : '') + s.oth.map(o => H4(o.h, { a: 60 }) + o.l.map(r => P(r.map(([k, v], i) => (i ? run('  ') : '') + run(k + ' ', { b: 1, c: '6B6B6B' }) + run(v, { c: '6B6B6B' })).join(''), { a: 80 })).join('')).join('')));
+    else trs.push(row('', s.k === 'text' ? s.t.map(t => P(run(t), { a: 80 })).join('') : s.k === 'lic' ? s.l.map(KV).join('') : (s.nat ? P(run(m.L.nat + ' ', { b: 1 }) + run(s.nat), { a: 160 }) : '') + (s.oth.length ? P(run(m.L.oth, { b: 1 }), { a: 80 }) : '') + s.oth.map(o => H4(o.h, { a: 60 }) + o.l.map(r => P(r.map(([k, v], i) => (i ? run('  ') : '') + run(k + ' ', { b: 1, c: '6B6B6B' }) + run(v, { c: '6B6B6B' })).join(''), { a: 80 })).join('')).join('')));
   }
   const body = (logo ? P(pic('logo', logo, 82, 82 * logo.h / logo.w), { jc: 'right', a: 60 }) : '') + `<w:tbl><w:tblPr><w:tblW w:w="${L + D}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="70" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="${L}"/><w:gridCol w:w="${D}"/></w:tblGrid>${trs.join('')}</w:tbl>${P('')}`;
   z.file('[Content_Types].xml', xml + `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>${ty.map(t => `<Override PartName="/word/${t}.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.${t}+xml"/>`).join('')}</Types>`);
   z.file('_rels/.rels', xml + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="${R}/officeDocument" Target="word/document.xml"/></Relationships>`);
   z.file('word/_rels/document.xml.rels', xml + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${ty.map(t => `<Relationship Id="${t}" Type="${R}/${t}" Target="${t}.xml"/>`).join('')}${rel.join('')}</Relationships>`);
   z.file('word/fontTable.xml', xml + `<w:fonts ${W}><w:font w:name="Open Sans"><w:altName w:val="Calibri"/><w:charset w:val="EE"/><w:family w:val="swiss"/><w:pitch w:val="variable"/></w:font></w:fonts>`);
-  z.file('word/styles.xml', xml + `<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Open Sans" w:hAnsi="Open Sans" w:cs="Open Sans" w:eastAsia="Open Sans"/><w:sz w:val="20"/><w:lang w:val="hr-HR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`);
+  z.file('word/styles.xml', xml + `<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Open Sans" w:hAnsi="Open Sans" w:cs="Open Sans" w:eastAsia="Open Sans"/><w:sz w:val="20"/><w:lang w:val="${m.L.code}"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`);
   z.file('word/document.xml', xml + `<w:document ${W} xmlns:r="${R}"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="400" w:right="600" w:bottom="700" w:left="340" w:header="300" w:footer="300" w:gutter="0"/></w:sectPr></w:body></w:document>`);
   return z.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
 }
