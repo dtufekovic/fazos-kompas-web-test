@@ -220,8 +220,10 @@ function swap(p, re, to) {
 const parseX = s => new DOMParser().parseFromString(s, 'application/xml');
 /* datum na uputnicama koji se upravo izrađuju; prazno znači današnji */
 let upDay = '';
+/* ime upisano samo malim ili samo velikim slovima ispisuje se s velikim početnim slovom */
+const nmCase = t => String(t || '').trim().replace(/\s+/g, ' ').replace(/\p{L}+/gu, w => w.length > 1 && (w === w.toLowerCase() || w === w.toUpperCase()) ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w);
 const upMap = x => { const [st, sm] = splitProg(x.program); return [
-  [/\[\s*ime i prezime\s*\]/i, `${x.first} ${x.last}`], [/\[\s*naziv studija\s*\]/i, st], [/,?\s*smjer\s*\[\s*upisati naziv\s*\]/i, sm ? `, smjer ${sm}` : ''], [/\[\s*puni naziv poslodavca\s*\]/i, x.place], [/\[\s*lokacija[^\]]*\]/i, x.loc || ''], [/\[\s*upisati datum po[^\]]*\]/i, x.start ? fmtDay(x.start) : ''], [/\d+(?=\s*radnih dana)/i, String(x.days || prk().days)], [/^\s*Osijek,\s*[\d.\s]+$/, `Osijek, ${fmtDay(upDay || isoDay())}`], [/(zimski|ljetni)(?=\s+semestar)/i, /ljetni/i.test(x.term || prk().term || '') ? 'ljetni' : 'zimski']]; };
+  [/\[\s*ime i prezime\s*\]/i, `${nmCase(x.first)} ${nmCase(x.last)}`], [/\[\s*naziv studija\s*\]/i, st], [/,?\s*smjer\s*\[\s*upisati naziv\s*\]/i, sm ? `, smjer ${sm}` : ''], [/\[\s*puni naziv poslodavca\s*\]/i, x.place], [/\[\s*lokacija[^\]]*\]/i, x.loc || ''], [/\[\s*upisati datum po[^\]]*\]/i, x.start ? fmtDay(x.start) : ''], [/\d+(?=\s*radnih dana)/i, String(x.days || prk().days)], [/^\s*Osijek,\s*[\d.\s]+$/, `Osijek, ${fmtDay(upDay || isoDay())}`], [/(zimski|ljetni)(?=\s+semestar)/i, /ljetni/i.test(x.term || prk().term || '') ? 'ljetni' : 'zimski']]; };
 const MUST = 6;
 async function openTpl(buf) { await loadScript('vendor/jszip.min.js'); const z = await JSZip.loadAsync(buf).catch(() => fail('Ovo nije ispravan Word dokument (.docx).')), f = z.file('word/document.xml'); if (!f) fail('Ovo nije ispravan Word dokument (.docx).'); return { z, xml: await f.async('string') }; }
 const missFields = xml => { const ps = [...parseX(xml).getElementsByTagName('w:p')].map(p => [...p.getElementsByTagName('w:t')].map(t => t.textContent).join('')); return upMap({ program: 'a, smjer b' }).slice(0, MUST).map(([re], i) => ps.some(s => re.test(s)) ? null : ['Ime i prezime', 'Studij', 'Smjer', 'Poslodavac', 'Lokacija', 'Početak'][i]).filter(Boolean); };
