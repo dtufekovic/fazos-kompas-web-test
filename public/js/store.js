@@ -217,13 +217,16 @@ const pKey = n => { const x = norm(n); return x.includes('hapih') ? 'hapih' : x.
 const partnerOf = n => { const k = pKey(n); return k ? prk().employers.find(p => pKey(p.n) === k) : null; };
 const regOf = n => { const k = pKey(n); return k ? all('employers', e => e.approved !== false && pKey(e.name) === k)[0] : null; };
 const hostOf = u => { const m = String(u || '').trim().toLowerCase().match(/^(?:https?:\/\/)?((?:[a-z0-9-]+\.)+[a-z]{2,12})/); return m ? m[1].replace(/^www\./, '') : ''; };
+/* logotipi koje je dao Fakultet: puni za kartice, znak za male kvadrate */
+const LOGOS = { zito: 'zito', pikvinkovci: 'pik', timacagro: 'timac' };
 const LG = new Map();
-function logoSrc(e) {
+function logoSrc(e, big) {
   const p = partnerOf(e?.name), own = e?.logo || p?.logo; if (own) { const u = picUrl(own); return u === EMPTYPIC ? '' : u; }
+  const f = LOGOS[pKey(e?.name)]; if (f) return `data/logo/${f}${big ? '' : '-znak'}.png`;
   const d = hostOf(e?.web) || hostOf(p?.w); if (!d) return ''; if (LG.has(d)) return LG.get(d);
   LG.set(d, ''); fetch('api/logo?d=' + d).then(r => r.ok ? r.blob() : null).then(b => { if (b && /^image\//.test(b.type)) { LG.set(d, URL.createObjectURL(b)); changed(); } }).catch(() => { }); return '';
 }
-const logo = (e, cls = '') => { const u = logoSrc(e); return h`<span class="logo ${cls} ${u ? 'has' : ''}" style="--h:${hue(e?.name || '?')}">${u ? h`<img src="${u}" alt="">` : initials(String(e?.name || '?').replace(/[^\p{L}\p{N} ]/gu, ' '))}</span>`; };
+const logo = (e, cls = '') => { const u = logoSrc(e, /\b(lg|xl)\b/.test(cls)); return h`<span class="logo ${cls} ${u ? 'has' : ''}" style="--h:${hue(e?.name || '?')}">${u ? h`<img src="${u}" alt="">` : initials(String(e?.name || '?').replace(/[^\p{L}\p{N} ]/gu, ' '))}</span>`; };
 /* znak prema nazivu, i kad tvrtka nema račun */
 const logoN = (n, cls) => logo(regOf(n) || { name: n }, cls);
 const canUpload = () => true;
