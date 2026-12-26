@@ -146,7 +146,6 @@ main{padding:22px 28px 60px}.view{max-width:1200px;margin:auto;display:grid;grid
 /* životopis */
 .drop{display:flex;align-items:center;gap:14px;padding:16px 18px;border:2px dashed var(--lime);border-radius:var(--r);background:var(--soft);cursor:pointer}.drop small{display:block}.drop .i{width:28px;height:28px;color:var(--acc)}
 .cvg{display:grid;grid-template-columns:290px 1fr;gap:18px;align-items:start}.cvsel{display:none}.secs{display:grid;padding:8px}.secs button{display:flex;align-items:center;gap:10px;min-height:42px;padding:4px 10px;border:0;border-radius:10px;background:none;text-align:left;font-size:14.500px;font-weight:600}.secs span{flex:1;line-height:1.25}.secs i{font-style:normal;color:var(--mut);width:20px;font-size:13px}.secs em{font-style:normal;color:var(--mut);font-size:13px}.secs [aria-current]{background:var(--soft)}.secs .i{color:var(--acc);width:17px}
-.cvd{padding:4px}.paper .cvd{padding:28px 30px}.cvd header{display:flex;gap:16px;align-items:center;border-bottom:3px solid var(--lime);padding-bottom:12px}.cvd header p{color:var(--mut);font-size:14.500px}.cvd section{margin-top:16px}.cvd h3{font-size:16px;color:var(--acc);margin-bottom:4px}.cvd h4{margin:8px 0 0}.cvd section div{margin-bottom:8px}
 .outs{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;padding:18px}.outs button{display:grid;gap:3px;justify-items:start;padding:16px;border:1px solid var(--line);border-radius:16px;background:none;text-align:left}.outs button:hover{border-color:var(--lime);background:var(--soft)}.outs .i{color:var(--acc);width:26px;height:26px}
 
 /* prijave, praksa, Passport, događaji */
@@ -244,7 +243,7 @@ main{padding:14px 16px calc(96px + env(safe-area-inset-bottom))}.view{gap:14px}
 .chat{grid-template-columns:1fr;height:calc(100dvh - 176px - env(safe-area-inset-bottom))}.chat.open .cl,.chat:not(.open) .cw{display:none}.cw .back{display:grid}.cl{border:0}.cw>header{padding:8px 10px;gap:8px}.cw>header .btn{font-size:0;gap:0;width:44px;padding:0}
 .note~main .chat{height:calc(100dvh - 262px - env(safe-area-inset-bottom))}
 .filters{grid-template-columns:1fr 1fr}.filters>.btn,.filters>.tg,.filters>.muted{grid-column:1/-1}
-.paper .cvd{padding:18px}
+
 #modal{padding:0;place-items:end stretch}.sheet,.sheet.wide{width:100%;border-radius:22px 22px 0 0;max-height:92dvh}.sheet>footer .btn{flex:1}
 #toasts{left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));justify-items:stretch}
 .evh .stack{width:100%;grid-template-columns:1fr 1fr}
@@ -260,3 +259,4 @@ main{padding:14px 16px calc(96px + env(safe-area-inset-bottom))}.view{gap:14px}
 .inl select{flex:1;min-width:0}.rows .row>span>small+b{font-weight:600}
 /* ulaznica s QR kodom */
 .tick{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:2px dashed var(--line)}.tick>div{flex:1 1 220px}.tick h3{font-size:19px;margin:4px 0}.tick p{margin:0 0 8px}.tick .chip{margin:0}
+.paper{overflow:hidden}.sheet .ecv{border:1px solid var(--line);border-radius:14px}

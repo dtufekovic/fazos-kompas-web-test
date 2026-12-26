@@ -52,11 +52,11 @@ const CRITERIA = [['exp', 'Stručnost i primjena znanja'], ['ini', 'Inicijativa 
 /* Životopis: cjelina -> polja. type: text | area | month | sel */
 const T = (k, l, t = 'text', opts) => ({ k, l, t, opts });
 const CV = [
-  { k: 'personal', l: 'Osobni podaci', one: true, f: [T('first', 'Ime'), T('last', 'Prezime'), T('email', 'E-mail', 'email'), T('phone', 'Telefon', 'tel'), T('address', 'Adresa'), T('city', 'Grad'), T('zip', 'Poštanski broj'), T('country', 'Država'), T('birth', 'Datum rođenja', 'date'), T('nation', 'Državljanstvo'), T('linkedin', 'LinkedIn', 'url'), T('web', 'Web stranica', 'url')] },
+  { k: 'personal', l: 'Osobni podaci', one: true, f: [T('first', 'Ime'), T('last', 'Prezime'), T('email', 'E-mail', 'email'), T('phone', 'Telefon', 'tel'), T('address', 'Adresa'), T('city', 'Grad'), T('zip', 'Poštanski broj'), T('country', 'Država'), T('sex', 'Spol (neobavezno)', 'sel', ['Muško', 'Žensko', 'Drugo']), T('birth', 'Datum rođenja', 'date'), T('nation', 'Državljanstvo'), T('linkedin', 'LinkedIn', 'url'), T('web', 'Web stranica', 'url')] },
   { k: 'about', l: 'O meni', one: true, f: [T('summary', 'Profesionalni sažetak', 'area'), T('goal', 'Profesionalni cilj', 'area')] },
-  { k: 'work', l: 'Radno iskustvo', f: [T('title', 'Radno mjesto'), T('org', 'Poslodavac'), T('place', 'Lokacija'), T('from', 'Početak', 'date'), T('to', 'Završetak', 'date'), T('desc', 'Odgovornosti', 'area'), T('wins', 'Ključna postignuća', 'area')] },
-  { k: 'edu', l: 'Obrazovanje i osposobljavanje', f: [T('title', 'Studij / program'), T('org', 'Ustanova'), T('level', 'Razina'), T('degree', 'Stečeni naziv'), T('from', 'Početak', 'date'), T('to', 'Završetak', 'date'), T('gpa', 'Prosjek ocjena'), T('thesis', 'Tema završnog rada'), T('desc', 'Dodatno', 'area')] },
-  { k: 'lang', l: 'Jezične vještine', f: [T('title', 'Jezik'), T('listen', 'Slušanje', 'sel', CEFR), T('read', 'Čitanje', 'sel', CEFR), T('talk', 'Govorna interakcija', 'sel', CEFR), T('speak', 'Govorna produkcija', 'sel', CEFR), T('write', 'Pisanje', 'sel', CEFR)] },
+  { k: 'work', l: 'Radno iskustvo', f: [T('title', 'Radno mjesto'), T('org', 'Poslodavac'), T('place', 'Mjesto'), T('country', 'Zemlja'), T('from', 'Početak', 'date'), T('to', 'Završetak', 'date'), T('desc', 'Odgovornosti', 'area'), T('wins', 'Ključna postignuća', 'area')] },
+  { k: 'edu', l: 'Obrazovanje i osposobljavanje', f: [T('title', 'Studij / program'), T('org', 'Ustanova'), T('addr', 'Adresa ustanove'), T('level', 'Razina'), T('degree', 'Stečeni naziv'), T('from', 'Početak', 'date'), T('to', 'Završetak', 'date'), T('gpa', 'Prosjek ocjena'), T('thesis', 'Tema završnog rada'), T('desc', 'Dodatno', 'area')] },
+  { k: 'lang', l: 'Jezične vještine', f: [T('title', 'Jezik'), T('native', 'Materinski jezik', 'sel', ['Da']), T('listen', 'Slušanje', 'sel', CEFR), T('read', 'Čitanje', 'sel', CEFR), T('talk', 'Govorna interakcija', 'sel', CEFR), T('speak', 'Govorna produkcija', 'sel', CEFR), T('write', 'Pisanje', 'sel', CEFR)] },
   { k: 'digital', l: 'Digitalne vještine', skill: true, f: [T('title', 'Vještina'), T('level', 'Razina', 'sel', LEVELS)] },
   { k: 'soft', l: 'Organizacijske i komunikacijske vještine', skill: true, f: [T('title', 'Vještina'), T('desc', 'Opis', 'area'), T('proof', 'Primjer primjene', 'area')] },
   { k: 'pro', l: 'Stručne kompetencije', skill: true, f: [T('title', 'Kompetencija'), T('level', 'Razina', 'sel', LEVELS), T('desc', 'Opis', 'area')] },
@@ -68,6 +68,6 @@ const CV = [
   { k: 'awards', l: 'Nagrade i priznanja', f: [T('title', 'Nagrada'), T('org', 'Dodijelio'), T('year', 'Godina'), T('desc', 'Opis', 'area')] },
   { k: 'member', l: 'Članstva', f: [T('title', 'Organizacija'), T('role', 'Funkcija'), T('period', 'Razdoblje')] },
   { k: 'hobby', l: 'Interesi i hobiji', f: [T('title', 'Interes'), T('desc', 'Opis', 'area')] },
-  { k: 'licence', l: 'Vozačka dozvola', one: true, f: [T('cats', 'Kategorije')] }
+  { k: 'licence', l: 'Vozačka dozvola', one: true, f: [T('cats', 'Kategorije, npr. B, F, G')] }
 ];
 const CVMAP = Object.fromEntries(CV.map(s => [s.k, s]));
