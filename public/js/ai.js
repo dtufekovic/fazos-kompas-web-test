@@ -13,9 +13,9 @@ const aiJson = async input => { aiCheck(); return S.cap.sample.json(input, { cac
 function candInfo(u) {
   const cv = clone(cvOf(u)), r = readiness(u);
   if (cv.personal) cv.personal = { grad: cv.personal.city };
-  return JSON.stringify({ ime: u.name.split(' ')[0], uloga: ROLES[u.role].l, smjer: u.program, godina: u.year, mjesto: u.city, interesi: u.interests, sazetak: u.summary, zivotopis: cv, spremnost: { ukupno: r.total, dijelovi: r.parts.map(p => `${p.l} ${p.v}/${p.m}`) }, cv_nedostaje: cvMissing(u) }).slice(0, 14000);
+  return JSON.stringify({ ime: u.name.split(' ')[0], uloga: ROLES[u.role].l, smjer: u.program, godina: u.year, zavrseno: DEGL[degOf(u)] || 'studij u tijeku', trazi: u.seek, radno_vrijeme: u.load, pocetak: startOf(u), mjesto: u.city, interesi: u.interests, sazetak: u.summary, zivotopis: cv, spremnost: { ukupno: r.total, dijelovi: r.parts.map(p => `${p.l} ${p.v}/${p.m}`) }, cv_nedostaje: cvMissing(u) }).slice(0, 14000);
 }
-const jobInfo = j => JSON.stringify({ naziv: j.title, vrsta: j.type, tvrtka: empName(j.employerId), mjesto: j.city, nacin: j.mode, vjestine: j.skills, opis: j.desc });
+const jobInfo = j => JSON.stringify({ naziv: j.title, vrsta: j.type, tvrtka: empName(j.employerId), mjesto: j.city, nacin: j.mode, obrazovanje: JLEVL[j.level], vjestine: j.skills, opis: j.desc });
 const jobsInfo = u => openJobs().map(j => ({ j, m: match(u, j) })).sort((a, b) => b.m.score - a.m.score).slice(0, 8).map(({ j, m }) => `${j.title} (${empName(j.employerId)}, ${j.city}, ${j.type}) – podudarnost ${m.score}%, nedostaje: ${m.miss.join(', ') || 'ništa'}`).join('\n');
 
 /* --- Career Coach --- */
@@ -97,7 +97,7 @@ ACT.cvAnalyse = async () => {
 };
 const WRITE = { summary: 'Profesionalni sažetak (3 do 4 rečenice)', goal: 'Profesionalni cilj (1 do 2 rečenice)', wins: 'Postignuća iz prakse ili posla (3 natuknice)', letter: 'Motivacijsko pismo (do 200 riječi)', linkedin: 'LinkedIn sažetak (do 120 riječi)' };
 FORM.cvWrite = async v => {
-  const j = one('jobs', v.job); S.ui.draft = { kind: v.kind, text: '' };
+  const j = one('jobs', v.job); if (v.kind === 'letter') return go('pisma', { job: j?.id }); S.ui.draft = { kind: v.kind, text: '' };
   if (!aiUse()) { S.ui.draft.text = writeLocal(v.kind, j, v.note); changed(); return void requestAnimationFrame(() => { const t = $('#draftText'); if (t) { t.value = S.ui.draft?.text || ''; t._dirty = false; } }); }
   const text = await aiText(`${RULES}\nNapiši: ${WRITE[v.kind]}.${j ? ` Prilagodi ovom oglasu: ${jobInfo(j)}` : ''}${v.note ? `\nŽelje korisnika: ${v.note}` : ''}\nPiši u prvom licu. Ne dodaji iskustvo kojeg nema u podacima. Vrati samo gotov tekst bez naslova i navodnika.\n<podaci>${candInfo(me())}</podaci>`, t => { S.ui.draft.text = t; changed(); });
   S.ui.draft = { kind: v.kind, text }; changed();
@@ -144,7 +144,7 @@ ACT.impCancel = () => { S.ui.imp = null; changed(); };
 /* --- prijave, kandidati, intervencije --- */
 ACT.letterAi = async d => {
   const j = one('jobs', d.job), t = $('#apLetter');
-  t.value = !aiUse() ? writeLocal('letter', j) : await aiText(`${RULES}\nNapiši kratko motivacijsko pismo (do 130 riječi) za oglas ${jobInfo(j)}. Prvo lice, bez izmišljanja. Samo tekst pisma.\n<podaci>${candInfo(me())}</podaci>`, x => { t.value = x; });
+  t.value = !aiUse() ? letterLocal(me(), { job: j.id, title: j.title, emp: empName(j.employerId), city: j.city, type: j.type, lang: 'hr' }) : await aiText(`${RULES}\nNapiši kratko motivacijsko pismo (do 130 riječi) za oglas ${jobInfo(j)}. Prvo lice, bez izmišljanja. Samo tekst pisma.\n<podaci>${candInfo(me())}</podaci>`, x => { t.value = x; });
   t._dirty = true;
 };
 ACT.candAi = async d => {

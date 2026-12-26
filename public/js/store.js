@@ -2,7 +2,7 @@
 /* Podaci: trajna zajednička baza ili, kad je nema, spremanje u ovom pregledniku. */
 
 const COLS = ['users', 'employers', 'jobs', 'jobviews', 'applications', 'interviews', 'internships', 'logs', 'convos', 'messages', 'posts', 'comments', 'groups',
-  'events', 'bookings', 'mentorships', 'recs', 'interventions', 'views', 'audit', 'gdpr', 'notifs', 'saved', 'shares', 'passport', 'aichats', 'aiinterviews', 'outcomes', 'cvversions', 'praksa', 'settings', 'invites', 'termini', 'dolasci'];
+  'events', 'bookings', 'mentorships', 'recs', 'interventions', 'views', 'audit', 'gdpr', 'notifs', 'saved', 'shares', 'passport', 'aichats', 'aiinterviews', 'outcomes', 'cvversions', 'privatno', 'praksa', 'settings', 'invites', 'termini', 'dolasci'];
 const D = Object.fromEntries(COLS.map(c => [c, new Map()]));
 const S = { mode: 'load', ready: false, uid: null, route: 'ploca', p: {}, ui: {}, me: null, owner: false, cap: {}, seen: new Set() };
 
@@ -186,14 +186,25 @@ const xpOf = u => {
 };
 const levelOf = xp => { const n = Math.floor(xp / 300) + 1; return `Razina ${n} · ${['Početnik', 'Istraživač', 'Suradnik', 'Stručnjak', 'Ambasador'][Math.min(4, n - 1)]}`; };
 
-/* Podudarnost kandidata i oglasa: vještine 55, smjer 20, spremnost 15, mjesto 10. */
+/* ima li kandidat traženu vještinu: isti izraz ili druga padežna završnica u istom unosu, jezik s popisa jezika, vozačka iz kategorija */
+function hasSkill(cv, txt, s) {
+  const n = norm(s).trim(); if (!n) return false; if (txt.includes(n)) return true;
+  if (/vozack/.test(n)) { const c = String(cv.licence?.cats || '').toUpperCase().match(/[A-Z]\d?E?/g) || [], w = String(s).match(/\b(AM|A1|A2|A|B1|BE|B|C1|CE|C|D1|D|F|G|H)\b/g); return c.length > 0 && (!w || w.every(x => c.includes(x))); }
+  const w = n.split(/[^a-z0-9+#.]+/).filter(Boolean); if ((cv.lang || []).some(x => x.title && norm(x.title).split(' ')[0] === w[0])) return w.length < 3 && (w.length < 2 || w[1] === 'jezik');
+  return w.some(x => x.length > 4) && txt.split('"').some(q => q.length > 3 && w.every(x => x.length > 4 ? new RegExp('(^|[^a-z])' + x.slice(0, Math.max(4, x.length - 2)).replace(/[.+#]/g, '\\$&')).test(q) : q.split(/[^a-z0-9+#.]+/).includes(x)));
+}
+/* završena razina: upisana u profilu, a student diplomskog studija već ima preddiplomski */
+const degOf = u => u?.degree || (u?.role === 'student' && YEARS.indexOf(u.year) > 2 ? 'bacc' : '');
+const startOf = u => !u.seek?.length && !u.from ? '' : u.from && u.from > isoDay() ? `od ${fmtDay(u.from)}` : 'odmah';
+/* Podudarnost kandidata i oglasa: vještine 55, smjer 20, spremnost 15, mjesto 10. Nedovoljna razina studija smanjuje rezultat za petinu. */
 function match(u, j) {
   const txt = cvText(u), need = j.skills || [];
-  const hits = need.filter(s => txt.includes(norm(s))), miss = need.filter(s => !hits.includes(s));
+  const cv = cvOf(u), hits = need.filter(s => hasSkill(cv, txt, s)), miss = need.filter(s => !hits.includes(s));
   const prog = !j.programs?.length || j.programs.includes(u.program);
   const near = j.mode === 'Na daljinu' || norm(j.city) === norm(u.city) || (j.county && j.county === u.county);
-  const score = Math.round((need.length ? hits.length / need.length : .6) * 55 + (prog ? 20 : 4) + readiness(u).total / 100 * 15 + (near ? 10 : j.mode === 'Hibridno' ? 5 : 2));
-  return { score, hits, miss, prog, near };
+  const lvl = (DEGN[degOf(u)] || 0) >= (DEGN[j.level] || 0);
+  const score = Math.round((lvl ? 1 : .8) * ((need.length ? hits.length / need.length : .6) * 55 + (prog ? 20 : 4) + readiness(u).total / 100 * 15 + (near ? 10 : j.mode === 'Hibridno' ? 5 : 2)));
+  return { score, hits, miss, prog, near, lvl };
 }
 const openJobs = () => all('jobs', j => j.status === 'active' && one('employers', j.employerId)?.approved !== false);
 const appOf = (uid, jid) => all('applications', a => a.userId === uid && a.jobId === jid && !a.withdrawn)[0];

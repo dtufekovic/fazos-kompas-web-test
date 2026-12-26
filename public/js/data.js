@@ -12,15 +12,15 @@ const ROLES = {
 /* pogled: [naziv, ikona] */
 const VIEWS = {
   ploca: ['Nadzorna ploča', 'compass'], profil: ['Moj profil', 'user'], cv: ['Moj CV', 'file'], poslovi: ['Preporučeni poslovi', 'briefcase'],
-  prijave: ['Moje prijave', 'list'], poslodavci: ['Poslodavci', 'building'], praksa: ['Stručna praksa', 'cap'], dnevnik: ['Dnevnik prakse', 'book'], ai: ['Interview Room', 'robot'],
+  prijave: ['Moje prijave', 'list'], poslodavci: ['Poslodavci', 'building'], praksa: ['Stručna praksa', 'cap'], dnevnik: ['Dnevnik prakse', 'book'], plan: ['Kako biti konkurentniji', 'target'], pisma: ['Motivacijsko pismo', 'edit'], ai: ['Interview Room', 'robot'],
   razgovori: ['Video razgovor', 'video'], passport: ['Career Passport', 'badge'], dogadaji: ['Speed Dating', 'calendar'], poruke: ['Poruke', 'chat'],
   zajednica: ['Alumni Connect', 'people'], privatnost: ['Privatnost i GDPR', 'lock'], radar: ['FAZOS Talent Radar', 'radar'], pipeline: ['Talent Pipeline', 'target'],
   oglasi: ['Oglasi', 'briefcase'], tvrtka: ['Profil tvrtke', 'building'], analitika: ['Analitika', 'chart'], dnevnici: ['Dnevnici studenata', 'book'],
   mentorstva: ['Prakse i mentorstva', 'people'], sustav: ['Upravljanje sustavom', 'gear'], intervencije: ['Intervencije', 'target']
 };
 const NAV = {
-  student: ['ploca', 'praksa', 'poslovi', 'poruke', 'dnevnik', 'profil', 'cv', 'prijave', 'poslodavci', 'ai', 'razgovori', 'passport', 'mentorstva', 'dogadaji', 'zajednica', 'privatnost'],
-  alumni: ['ploca', 'poslovi', 'cv', 'poruke', 'profil', 'prijave', 'poslodavci', 'ai', 'razgovori', 'passport', 'mentorstva', 'dogadaji', 'zajednica', 'privatnost'],
+  student: ['ploca', 'praksa', 'poslovi', 'poruke', 'dnevnik', 'plan', 'cv', 'pisma', 'prijave', 'profil', 'poslodavci', 'ai', 'razgovori', 'passport', 'mentorstva', 'dogadaji', 'zajednica', 'privatnost'],
+  alumni: ['ploca', 'poslovi', 'cv', 'poruke', 'plan', 'pisma', 'prijave', 'profil', 'poslodavci', 'ai', 'razgovori', 'passport', 'mentorstva', 'dogadaji', 'zajednica', 'privatnost'],
   employer: ['ploca', 'praksa', 'radar', 'pipeline', 'poruke', 'oglasi', 'razgovori', 'dogadaji', 'tvrtka', 'analitika', 'privatnost'],
   mentor: ['ploca', 'dnevnici', 'mentorstva', 'poruke', 'zajednica', 'privatnost'],
   admin: ['ploca', 'sustav', 'praksa', 'poruke', 'analitika', 'oglasi', 'dogadaji', 'zajednica', 'privatnost'],
@@ -33,6 +33,10 @@ const YEARS = ['1. godina preddiplomskog', '2. godina preddiplomskog', '3. godin
 const GENS = Array.from({ length: 15 }, (_, i) => `Alumni ${new Date().getFullYear() - i}.`);
 const COUNTIES = ['Osječko-baranjska', 'Vukovarsko-srijemska', 'Brodsko-posavska', 'Požeško-slavonska', 'Virovitičko-podravska', 'Koprivničko-križevačka', 'Bjelovarsko-bilogorska', 'Grad Zagreb', 'Zagrebačka', 'Ostalo'];
 const JOBTYPES = ['Posao', 'Praksa', 'Studentski posao', 'Pripravništvo', 'Stipendija', 'Projektni zadatak'];
+/* završeno obrazovanje kandidata i najmanje traženo u oglasu */
+const DEGL = { bacc: 'Završen preddiplomski (3 godine)', mag: 'Završen diplomski (5 godina)' }, DEGS = { bacc: 'Završen preddiplomski', mag: 'Završen diplomski' }, DEGN = { bacc: 1, mag: 2 };
+const JLEVL = { sve: 'Nije uvjet, mogu i studenti', bacc: 'Završen preddiplomski (3 godine)', mag: 'Završen diplomski (5 godina)' }, JLEVS = { sve: 'Mogu i studenti', bacc: 'Dovoljan je preddiplomski', mag: 'Traži se diplomski' };
+const SEEK = ['Stalni posao', 'Pripravništvo', 'Studentski posao', 'Praksa'], LOAD = ['Puno radno vrijeme', 'Skraćeno radno vrijeme', 'Uz studij'];
 const MODES = ['Na lokaciji', 'Hibridno', 'Na daljinu'];
 const FARM = ['Ratarstvo', 'Povrćarstvo', 'Voćarstvo', 'Vinogradarstvo', 'Svinjogojstvo', 'Perad', 'Govedarstvo', 'Mljekarstvo'];
 const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
