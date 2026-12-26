@@ -17,7 +17,7 @@ Poslodavac se može registrirati samo jednokratnim kodom. Izdaje ga administrato
 
 ## Stručna praksa
 
-1. Administrator zada semestar, rok prijava i dane po smjeru, zatim generira termine (Stručna praksa, Termini i link).
+1. Administrator zada semestar, rok prijava i dane po smjeru (zasebno za zimski i ljetni semestar), zatim generira termine (Stručna praksa, Termini i link).
 2. Studenti se prijavljuju preko linka `/praksa` ili `/praksa/<poslodavac>`.
 3. Poslodavac odabire studente u svoje termine. Umjesto njega to može i administrator.
 4. Administrator objavi raspored. Tek tada studenti vide mjesto, a poslodavci njihov mobitel i mail.

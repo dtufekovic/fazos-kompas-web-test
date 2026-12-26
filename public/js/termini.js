@@ -5,7 +5,9 @@
 const WDN = ['Nedjelja', 'Ponedjeljak', 'Utorak', 'Srijeda', 'Četvrtak', 'Petak', 'Subota'], WDS = ['ned', 'pon', 'uto', 'sri', 'čet', 'pet', 'sub'], IZV = PNACIN[1];
 const visitsT = d => { const a = [...d].sort(), l = a.map((x, i) => i ? WDN[x].toLowerCase() : WDN[x]); return !a.length ? '' : a.length > 2 && a.at(-1) - a[0] === a.length - 1 ? `${l[0]} – ${l.at(-1)}` : l.length > 1 ? `${l.slice(0, -1).join(', ')} i ${l.at(-1)}` : l[0]; };
 const isIzv = x => /^izv/i.test(x?.mode || '');
-const ruleOf = x => prk().rules.find(r => r.p === (isIzv(x) ? IZV : x?.program));
+/* zimski i ljetni semestar imaju zasebne uvjete */
+const rkey = t => isLj(t) ? 'rulesL' : 'rules', rulesFor = t => prk()[rkey(t)];
+const ruleOf = x => rulesFor(x?.term || prk().term).find(r => r.p === (isIzv(x) ? IZV : x?.program));
 const ruleV = x => visitsT(ruleOf(x)?.d || []);
 /* 2 = točno dani smjera, 1 = dio tih dana, 0 = ne odgovara */
 function fitDays(v, x) { const r = ruleOf(x)?.d || [], d = visitDays(v); return !r.length ? 1 : d.some(k => !r.includes(k)) ? 0 : d.length === r.length ? 2 : 1; }
@@ -15,13 +17,15 @@ const whoT = x => [x.program && shortP(x.program), isIzv(x) && 'izvanredni'].fil
 const dipOnly = (e, x) => /^3\./.test(x.year || '') && !!prk().employers.find(q => q.n === e)?.dip;
 const dayBtns = (act, d, data) => h`<span class="days" role="group">${[1, 2, 3, 4, 5, 6].map(k => h`<button type="button" aria-label="${WDN[k]}" aria-pressed="${d.includes(k) ? 'true' : 'false'}" data-act="${act}" ${raw(Object.entries(data).map(([a, v]) => `data-${a}="${esc(v)}"`).join(' '))} data-k="${k}">${WDS[k]}</button>`)}</span>`;
 function rulesCard() {
-  const row = (r, l) => h`<div class="row wrap" data-key="${r.p}"><span><b>${l}</b><small>${visitsT(r.d) || 'bez uvjeta, svi dani'}${r.note && ` · ${r.note}`}</small></span>${btn('ruleN', '', { cls: 'sm sq', icon: 'edit', label: `Napomena: ${l}`, data: { p: r.p } })}${dayBtns('ruleD', r.d, { p: r.p })}</div>`, a = prk().rules, g = re => a.filter(r => re.test(r.p));
-  return card('Uvjeti po smjeru', h`<p class="pad muted">Kojim danima studenti smiju na praksu. Po tome se generiraju termini, studentu nude samo njegovi dani, a kod raspoređivanja se upozorava na odstupanje.</p>
+  const se = S.ui.rs || (isLj(prk().term) ? 'ljetni' : 'zimski');
+  const row = (r, l) => h`<div class="row wrap" data-key="${r.p}"><span><b>${l}</b><small>${visitsT(r.d) || 'bez uvjeta, svi dani'}${r.note && ` · ${r.note}`}</small></span>${btn('ruleN', '', { cls: 'sm sq', icon: 'edit', label: `Napomena: ${l}`, data: { p: r.p } })}${dayBtns('ruleD', r.d, { p: r.p })}</div>`, a = rulesFor(se), g = re => a.filter(r => re.test(r.p));
+  return card('Uvjeti po smjeru', h`<div class="pad"><div class="seg">${['zimski', 'ljetni'].map(k => h`<button type="button" data-act="ruleS" data-k="${k}" aria-pressed="${se === k ? 'true' : 'false'}">${k === 'zimski' ? 'Zimski' : 'Ljetni'}</button>`)}</div></div><p class="pad muted">Kojim danima studenti ${se === 'ljetni' ? 'u ljetnom' : 'u zimskom'} semestru smiju na praksu. Po tome se generiraju termini, studentu nude samo njegovi dani, a kod raspoređivanja se upozorava na odstupanje.</p>
     <h4 class="gh">Preddiplomski</h4><div class="rows">${g(/^Preddiplomski/).map(r => row(r, shortP(r.p).replace(/, preddipl\.$/, '')))}</div><h4 class="gh">Diplomski</h4><div class="rows">${g(/^Diplomski/).map(r => row(r, shortP(r.p).replace(/, dipl\.$/, '')))}</div><h4 class="gh">Izvanredni</h4><div class="rows">${a.filter(r => r.p === IZV).map(r => row(r, 'Svi izvanredni studenti'))}</div>`);
 }
-const ruleSave = (p, o) => prkSave({ rules: clone(prk().rules).map(r => r.p === p ? { ...r, ...o } : r) });
-ACT.ruleD = d => { const r = prk().rules.find(q => q.p === d.p), k = +d.k; return ruleSave(d.p, { d: (r.d.includes(k) ? r.d.filter(x => x !== k) : [...r.d, k]).sort() }); };
-ACT.ruleN = d => openModal(() => { const r = prk().rules.find(q => q.p === d.p); return { title: 'Napomena uz smjer', body: h`<form data-form="ruleN" id="rnForm"><input type="hidden" name="p" value="${r.p}">${field('rnT', d.p === IZV ? 'Izvanredni studenti' : shortP(d.p), r.note, { name: 'note', ph: 'npr. tek nakon ispita 14.12.', hint: 'Vide je student i poslodavac.', attr: 'maxlength="140"' })}</form>`, foot: h`<button type="submit" form="rnForm" class="btn pri">Spremi</button>` }; });
+const ruleK = () => rkey(S.ui.rs || prk().term), ruleSave = (p, o) => prkSave({ [ruleK()]: clone(prk()[ruleK()]).map(r => r.p === p ? { ...r, ...o } : r) });
+ACT.ruleS = d => { S.ui.rs = d.k; draw(); };
+ACT.ruleD = d => { const r = prk()[ruleK()].find(q => q.p === d.p), k = +d.k; return ruleSave(d.p, { d: (r.d.includes(k) ? r.d.filter(x => x !== k) : [...r.d, k]).sort() }); };
+ACT.ruleN = d => openModal(() => { const r = prk()[ruleK()].find(q => q.p === d.p); return { title: 'Napomena uz smjer', body: h`<form data-form="ruleN" id="rnForm"><input type="hidden" name="p" value="${r.p}">${field('rnT', d.p === IZV ? 'Izvanredni studenti' : shortP(d.p), r.note, { name: 'note', ph: 'npr. tek nakon ispita 14.12.', hint: 'Vide je student i poslodavac.', attr: 'maxlength="140"' })}</form>`, foot: h`<button type="submit" form="rnForm" class="btn pri">Spremi</button>` }; });
 FORM.ruleN = async v => { await ruleSave(v.p, { note: v.note }); closeModal(); toast('Napomena je spremljena.'); };
 
 /* ---------- datumi dolazaka ---------- */
@@ -57,7 +61,7 @@ function terminiAdmin() {
     ${rulesCard()}</div>`;
 }
 /* generator: svaki smjer dobiva svoje dane, a blokovi idu jedan iza drugoga */
-const patterns = () => { const m = new Map(); for (const r of prk().rules) { const v = visitsT(r.d); if (v) m.set(v, [...(m.get(v) || []), r]); } return [...m]; };
+const patterns = () => { const m = new Map(); for (const r of rulesFor(prk().term)) { const v = visitsT(r.d); if (v) m.set(v, [...(m.get(v) || []), r]); } return [...m]; };
 const genS = () => S.ui.gen ||= { e: '', off: {}, start: '', last: '', days: prk().days, groups: 4, cap: 5 };
 function genList() {
   const g = genS(), o = [], have = new Set(termini().map(t => [t.e, t.visits, t.start].join('|'))); if (!g.start || !(g.days > 0) || !(g.cap > 0)) return o;
@@ -74,7 +78,7 @@ function genList() {
 ACT.genNew = () => { S.ui.gen = null; openModal(() => {
   const g = genS(), l = genList(), uniq = [...new Map(l.map(t => [slotT(t), t])).values()];
   return { title: 'Generiraj termine', wide: true, body: h`<form data-form="gen" id="genForm" class="grid2">${field('gnE', 'Poslodavac', g.e, { name: 'e', opts: [['', 'Svi poslodavci'], ...parts()], change: 'genF' })}${field('gnS', 'Početak', g.start, { name: 'start', type: 'date', req: 1, change: 'genF' })}${field('gnD', 'Broj dana prakse', g.days, { name: 'days', type: 'number', change: 'genF', attr: 'min="1" max="200"' })}${field('gnC', 'Mjesta po terminu', g.cap, { name: 'cap', type: 'number', change: 'genF', attr: 'min="1" max="500"', hint: 'Kod svakog poslodavca. Kasnije možete promijeniti pojedinačno.' })}${field('gnG', 'Uzastopnih blokova (pon – pet)', g.groups, { name: 'groups', type: 'number', change: 'genF', attr: 'min="1" max="20"' })}${field('gnL', 'Najkasniji završetak', g.last, { name: 'last', type: 'date', change: 'genF', hint: 'Neobavezno, npr. kraj nastave.' })}
-    <fieldset class="wide"><legend>Dani prema uvjetima smjerova</legend>${patterns().map(([v, rs]) => toggle('gv-' + norm(v).replace(/[^a-z]/g, ''), v, !g.off[v], { change: 'genV', data: { v }, hint: rs.length > 6 ? `${plural(rs.length, 'smjer', 'smjera', 'smjerova')}: ${rs.slice(0, 3).map(r => r.p === IZV ? 'izvanredni' : shortP(r.p)).join('; ')}…` : rs.map(r => r.p === IZV ? 'izvanredni' : shortP(r.p)).join('; ') }))}</fieldset></form>
+    <fieldset class="wide"><legend>Dani prema uvjetima smjerova</legend>${patterns().map(([v, rs]) => toggle('gv-' + norm(v).replace(/[^a-z]/g, ''), v, !g.off[v], { change: 'genV', data: { v }, hint: rs.length >= SMJEROVI.length ? 'svi smjerovi, preddiplomski i diplomski' : rs.length > 6 ? `${plural(rs.length, 'smjer', 'smjera', 'smjerova')}: ${rs.slice(0, 3).map(r => r.p === IZV ? 'izvanredni' : shortP(r.p)).join('; ')}…` : rs.map(r => r.p === IZV ? 'izvanredni' : shortP(r.p)).join('; ') }))}</fieldset></form>
     ${g.start ? h`<div class="note ok"><span><b>${l.length ? `Nastaje ${plural(l.length, 'termin', 'termina', 'termina')}, ukupno ${plural(sum(l.map(t => t.cap)), 'mjesto', 'mjesta', 'mjesta')}` : 'Nema novih termina za ove postavke'}</b>${uniq.map(t => h`<br>${slotT(t)}`)}</span></div>` : h`<p class="muted">Odaberite početak da vidite datume. Blagdani se preskaču.</p>`}`, foot: h`<button type="submit" form="genForm" class="btn pri" ${raw(l.length ? '' : 'disabled')}>Izradi termine</button>` };
 }, { wide: true }); };
 ACT.genF = (d, el) => { genS()[el.name] = el.type === 'number' ? Number(el.value) : el.value; draw(); };
