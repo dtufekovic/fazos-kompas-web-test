@@ -11,7 +11,7 @@ const one = (c, id) => id ? D[c].get(id) : undefined;
 
 /* ---- prijava ---- */
 let SES = mem.get('ses', null), refreshing = null;
-const saveSes = x => { SES = x && { a: x.access_token, r: x.refresh_token, u: x.user?.id || SES?.u, e: now() + (x.expires_in || 3600) * 1000 }; x ? mem.set('ses', SES) : mem.del('ses'); };
+const saveSes = x => { SES = x && { a: x.access_token, r: x.refresh_token, u: x.user?.id || SES?.u, e: now() + (x.expires_in || 3600) * 1000, ...(SES?.g && !x.user?.id || SES?.g && x.user?.id === SES.u ? { g: 1 } : {}) }; x ? mem.set('ses', SES) : mem.del('ses'); };
 async function http(path, { method = 'POST', body, auth = true, raw, headers = {} } = {}) {
   const had = auth && SES; if (had && SES.e - now() < 60000) await refresh(); if (had && !SES) expired();
   const h = { apikey: CFG.key, ...headers }; if (auth && SES) h.Authorization = 'Bearer ' + SES.a; if (body && !raw) h['Content-Type'] = 'application/json';
@@ -25,6 +25,20 @@ function expired(m = 'Prijava je istekla. Prijavite se ponovno.') { saveSes(null
 const refresh = () => refreshing ||= (async () => {
   try { const r = await fetch(CFG.url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: SES.r }) }); if (r.ok) saveSes(await r.json()); else if (r.status < 500) saveSes(null); } catch { } finally { refreshing = null; }
 })();
+/* prijava Googleom (PKCE): lozinka i tajni ključ nikad ne prolaze kroz ovu stranicu */
+const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function googleGo(pick = '&prompt=select_account') {
+  const v = b64u(crypto.getRandomValues(new Uint8Array(48))), c = b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))); mem.set('pkce', { v, r: S.ui.role, at: now() });
+  location.href = `${CFG.url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(location.origin + location.pathname)}&code_challenge=${c}&code_challenge_method=s256${pick}`;
+}
+async function googleBack() {
+  const q = new URLSearchParams(location.search), code = q.get('code'), err = q.get('error_description') || q.get('error'), k = mem.get('pkce', null); if (!code && !err) return;
+  history.replaceState(null, '', location.pathname); mem.del('pkce');
+  if (err || !k) return toast('Prijava Googleom nije dovršena. Pokušajte ponovno.', 'err');
+  try { const r = await http('/auth/v1/token?grant_type=pkce', { auth: false, body: { auth_code: code, code_verifier: k.v } }); saveSes(r); SES.g = 1; mem.set('ses', SES); S.uid = SES.u; wipeMem(); await googleCheck(k.r); } catch (e) { saveSes(null); toast(e.message || 'Prijava Googleom nije uspjela.', 'err'); }
+}
+/* poznat račun ulazi, a novi dovršava registraciju */
+async function googleCheck(r) { const g = await api('google'); if (g.again) { toast('Od sada se prijavljujete Googleom. Još trenutak.'); S.gwait = true; return googleGo(''); } if (g.known) { S.gnew = null; return; } S.gnew = { email: g.email, name: g.name, prk: g.prk }; S.ui.role = g.prk ? 'student' : ROLES[r] ? r : ''; S.ui.reg = true; }
 const api = (action, body = {}) => http('/functions/v1/api', { body: { action, ...body } });
 
 /* ---- baza: poslužitelj šalje samo ono što korisnik smije vidjeti ---- */
@@ -43,11 +57,11 @@ class ServerDB {
   del(c, id) { return this.send('del', c, id, undefined, null); }
   async claim(c, id, d) { const r = await this.send('claim', c, id, d); await this.pull(); return r === true; }
   async pull(full) {
-    if (!SES || this.pulling) return; this.pulling = true;
+    if (!SES || this.pulling || S.gnew) return; this.pulling = true;
     try {
       full ||= !this.since || now() - this.lastFull > 180000;
       const r = await http('/rest/v1/rpc/kompas_pull', { body: full ? {} : { since: this.since } });
-      if (r.me === null) expired('Ovaj račun više ne postoji.');
+      if (r.me === null) { if (SES.g) { await googleCheck(); if (S.gnew) return changed(); } expired('Ovaj račun više ne postoji.'); }
       this.since = r.now; S.dberr = ''; S.slow = false;
       if (full) { this.lastFull = now(); for (const c of COLS) { const keep = [...D[c]].filter(([id]) => this.busy.has(c + '/' + id)); D[c] = new Map(keep); } }
       const touched = new Set();
@@ -71,14 +85,17 @@ const wipeMem = () => { for (const c of COLS) D[c] = new Map(); DB.since = null;
 async function boot() {
   S.mode = 'supa'; DB = new ServerDB();
   api('status').then(r => { S.cap.sample = r.ai ? askAi() : null; changed(); }).catch(() => { });
-  if (SES) { S.uid = SES.u; draw(); setTimeout(() => { if (!S.ready) { S.slow = true; changed(); } }, 10000); await DB.pull(true); }
+  fetch(CFG.url + '/auth/v1/settings', { headers: { apikey: CFG.key } }).then(r => r.json()).then(r => { S.cap.google = !!r?.external?.google; changed(); }).catch(() => { });
+  await googleBack();
+  if (S.gwait) return;
+  if (SES && !S.gnew) { S.uid = SES.u; draw(); setTimeout(() => { if (!S.ready) { S.slow = true; changed(); } }, 10000); await DB.pull(true); }
   draw();
   const tick = async () => { if (SES && (document.visibilityState === 'visible' || now() - S.tick > 30000)) { S.tick = now(); await DB.pull(); } setTimeout(tick, 5000); };
   S.tick = 0; tick(); addEventListener('focus', () => DB.pull());
 }
 async function signIn(email, password) {
   let r; try { r = await http('/auth/v1/token?grant_type=password', { auth: false, body: { email, password } }); } catch (e) { fail(e.code === 'invalid_credentials' ? 'E-mail ili lozinka nisu ispravni.' : e.code === 'over_request_rate_limit' ? 'Previše pokušaja. Pričekajte nekoliko minuta.' : e.message); }
-  saveSes(r); wipeMem(); S.uid = r.user.id; S.ui = {}; S.p = {}; S.route = 'ploca'; if (location.hash.length > 1) history.replaceState(null, '', location.pathname); await DB.pull(true); if (S.dberr) fail(S.dberr); if (act(me())) audit('Prijava u sustav', 'Uspješno'); scrollTo(0, 0);
+  SES = null; saveSes(r); wipeMem(); S.uid = r.user.id; S.ui = {}; S.p = {}; S.route = 'ploca'; if (location.hash.length > 1) history.replaceState(null, '', location.pathname); await DB.pull(true); if (S.dberr) fail(S.dberr); if (act(me())) audit('Prijava u sustav', 'Uspješno'); scrollTo(0, 0);
 }
 /* AI preko poslužitelja, da ključ ostane skriven */
 function askAi() {
@@ -184,13 +201,30 @@ const visibleTo = (u, eid) => act(u) && (all('applications', a => a.userId === u
 
 const EMPTYPIC = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const picUrl = id => { if (/^(data:|blob:)/.test(id)) return id; const p = PIC.get(id); if (p && now() - p.t < 3300000) return p.u || EMPTYPIC; picWant.add(id); picT ||= setTimeout(picSign, 30); return p?.u || EMPTYPIC; };
+const loadImg = file => file.type === 'image/svg+xml'
+  ? new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(file); i.onload = () => { if (!i.naturalWidth) i.width = i.height = 600; ok(i); }; i.onerror = no; i.src = u; })
+  : createImageBitmap(file, { imageOrientation: 'from-image' });
 async function shrink(file, max = 1400) {
   if (!/^image\//.test(file.type)) fail('Odaberite sliku (JPG ili PNG).');
-  const b = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => fail('Ova slika se ne može otvoriti. Koristite JPG ili PNG.'));
-  const k = Math.min(1, max / Math.max(b.width, b.height)), c = document.createElement('canvas');
-  c.width = Math.round(b.width * k); c.height = Math.round(b.height * k);
-  c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
-  return new Promise(r => c.toBlob(r, 'image/jpeg', .84));
+  const b = await loadImg(file).catch(() => fail('Ova slika se ne može otvoriti. Koristite JPG ili PNG.'));
+  const svg = file.type === 'image/svg+xml', w = b.naturalWidth || b.width, h0 = b.naturalHeight || b.height, k = svg ? max / Math.max(w, h0) : Math.min(1, max / Math.max(w, h0)), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h0 * k));
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', .88));
 }
+/* znak tvrtke: učitani logotip, zatim znak s njezine web stranice, inače inicijali */
+const pKey = n => { const x = norm(n); return x.includes('hapih') ? 'hapih' : x.replace(/\b(d\.?\s*o\.?\s*o\.?|d\.?\s*d\.?|plus|grupa)(?=\W|$)/g, '').replace(/[^a-z0-9]/g, ''); };
+const partnerOf = n => { const k = pKey(n); return k ? prk().employers.find(p => pKey(p.n) === k) : null; };
+const regOf = n => { const k = pKey(n); return k ? all('employers', e => e.approved !== false && pKey(e.name) === k)[0] : null; };
+const hostOf = u => { const m = String(u || '').trim().toLowerCase().match(/^(?:https?:\/\/)?((?:[a-z0-9-]+\.)+[a-z]{2,12})/); return m ? m[1].replace(/^www\./, '') : ''; };
+const LG = new Map();
+function logoSrc(e) {
+  const p = partnerOf(e?.name), own = e?.logo || p?.logo; if (own) { const u = picUrl(own); return u === EMPTYPIC ? '' : u; }
+  const d = hostOf(e?.web) || hostOf(p?.w); if (!d) return ''; if (LG.has(d)) return LG.get(d);
+  LG.set(d, ''); fetch('api/logo?d=' + d).then(r => r.ok ? r.blob() : null).then(b => { if (b && /^image\//.test(b.type)) { LG.set(d, URL.createObjectURL(b)); changed(); } }).catch(() => { }); return '';
+}
+const logo = (e, cls = '') => { const u = logoSrc(e); return h`<span class="logo ${cls} ${u ? 'has' : ''}" style="--h:${hue(e?.name || '?')}">${u ? h`<img src="${u}" alt="">` : initials(String(e?.name || '?').replace(/[^\p{L}\p{N} ]/gu, ' '))}</span>`; };
+/* znak prema nazivu, i kad tvrtka nema račun */
+const logoN = (n, cls) => logo(regOf(n) || { name: n }, cls);
 const canUpload = () => true;
 const upload = async (file, max) => (await putImage(await shrink(file, max))).id;

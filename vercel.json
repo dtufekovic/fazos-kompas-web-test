@@ -4,16 +4,41 @@
   "buildCommand": null,
   "installCommand": null,
   "outputDirectory": "public",
-  "git": { "deploymentEnabled": { "kompas": false } },
+  "git": {
+    "deploymentEnabled": {
+      "kompas": false
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/gf/:path*",
+      "destination": "https://fonts.gstatic.com/:path*"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://dlvwxjpiktgpilwauapi.supabase.co; connect-src 'self' https://dlvwxjpiktgpilwauapi.supabase.co; worker-src 'self' blob:; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Permissions-Policy", "value": "geolocation=(self), camera=(), microphone=()" },
-        { "key": "X-Robots-Tag", "value": "noindex" }
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://dlvwxjpiktgpilwauapi.supabase.co; connect-src 'self' https://dlvwxjpiktgpilwauapi.supabase.co; worker-src 'self' blob:; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "geolocation=(self), camera=(), microphone=()"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
       ]
     }
   ]

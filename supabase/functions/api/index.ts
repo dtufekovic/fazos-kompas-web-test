@@ -1,4 +1,4 @@
-// FAZOS KOMPAS: registracija, brisanje računa, nova lozinka i AI.
+// FAZOS KOMPAS: registracija, prijava Googleom, brisanje računa, nova lozinka i AI.
 // Provjera prijave radi se ovdje jer registracija mora raditi i bez prijave.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -10,16 +10,41 @@ const bad = (message: string, status = 400) => out({ message }, status);
 const caller = (req: Request) => createClient(URL_, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false }, global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
 const s = (v: unknown, n = 120) => String(v ?? "").trim().slice(0, n);
 
-async function register(b: any) {
+// osoba koju je Google potvrdio; mail se uzima samo iz provjerene prijave, nikad iz zahtjeva
+async function googleUser(req: Request) {
+  const { data } = await admin.auth.getUser((req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "")), u = data?.user, mail = (u?.email ?? "").toLowerCase();
+  const g = u?.identities?.find((i: any) => i.provider === "google" && String(i.identity_data?.email ?? "").toLowerCase() === mail && i.identity_data?.email_verified !== false);
+  return u && mail && g ? { u, mail, name: s(g.identity_data?.full_name ?? g.identity_data?.name, 100) } : null;
+}
+const secret = () => [...crypto.getRandomValues(new Uint8Array(32))].map((x) => x.toString(16).padStart(2, "0")).join("");
+
+async function google(req: Request, b: any) {
+  const g = await googleUser(req);
+  if (!g) return bad("Prijava Googleom nije uspjela. Pokušajte ponovno.", 401);
+  // račun je prije izrađen lozinkom, a mail tada nije bio provjeren: ta lozinka i stare prijave prestaju vrijediti
+  if (g.u.identities!.some((i: any) => i.provider === "email") && !g.u.app_metadata?.google_ok) {
+    const { error } = await admin.auth.admin.updateUserById(g.u.id, { password: secret(), app_metadata: { google_ok: true } });
+    if (error) { console.error("google", error.message); return bad("Prijava Googleom nije uspjela. Pokušajte ponovno."); }
+    return out({ again: true });
+  }
+  const { data, error } = await admin.rpc("kompas_google", { uid: g.u.id, mail: g.mail });
+  if (error) { console.error("kompas_google", error.message); return bad("Prijava Googleom trenutačno ne radi. Pokušajte kasnije.", 503); }
+  if (b.cancel === true && !data.known) { await admin.auth.admin.deleteUser(g.u.id); return out({ ok: true }); }
+  return out({ ...data, email: g.mail, name: g.name });
+}
+
+async function register(req: Request, b: any) {
   if (b.web2) return bad("Registracija nije uspjela.");
-  const role = s(b.role, 20), email = s(b.email, 160).toLowerCase(), password = String(b.password ?? ""), name = s(b.name, 100).replace(/\s+/g, " ");
+  const g = b.google === true ? await googleUser(req) : null;
+  if (b.google === true && !g) return bad("Prijava Googleom je istekla. Pokušajte ponovno.", 401);
+  const role = s(b.role, 20), email = g ? g.mail : s(b.email, 160).toLowerCase(), password = String(b.password ?? ""), name = s(b.name, 100).replace(/\s+/g, " ");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return bad("E-mail adresa nije ispravna.");
-  if (password.length < 8 || password.length > 72) return bad("Lozinka mora imati od 8 do 72 znaka.");
+  if (!g && (password.length < 8 || password.length > 72)) return bad("Lozinka mora imati od 8 do 72 znaka.");
   if (name.length < 3) return bad("Upišite ime i prezime.");
   const { data: free, error: busy } = await admin.rpc("kompas_can_register");
   if (busy) { console.error("can_register", busy.message); return bad("Registracija trenutačno ne radi. Pokušajte kasnije.", 503); }
   if (!free) return bad("Trenutačno je previše registracija na čekanju. Pokušajte kasnije.", 429);
-  const p: Record<string, unknown> = { role, name, email, city: s(b.city, 80), consents: {} };
+  const p: Record<string, unknown> = { role, name, email, city: s(b.city, 80), consents: {}, ...(g ? { verified: g.mail } : {}) };
   for (const k of ["employers", "ai", "mentor", "alumni", "events", "gps", "photos", "farm"]) (p.consents as any)[k] = b.consents?.[k] === true;
   if (role === "admin") p.code = s(b.code, 60);
   if (role === "employer") {
@@ -31,10 +56,15 @@ async function register(b: any) {
     const [first, ...rest] = name.split(" ");
     Object.assign(p, { county: s(b.county, 60), program: s(b.program, 80), year: s(b.year, 40), interests: s(b.interests, 300), jmbag: s(b.jmbag, 20), opg: { has: b.opg?.has === true, types: (Array.isArray(b.opg?.types) ? b.opg.types : []).slice(0, 12).map((x: unknown) => s(x, 40)) }, cv: { personal: { first, last: rest.join(" "), email, city: s(b.city, 80), country: "Hrvatska" } } });
   }
+  if (g) {
+    const r = await admin.rpc("kompas_register", { uid: g.u.id, p });
+    if (r.error) { if (r.error.code !== "P0001") console.error("register", r.error.message); return bad(r.error.code === "P0001" ? r.error.message : r.error.code === "23505" ? "Već ste registrirani. Osvježite stranicu." : "Registracija nije uspjela."); }
+    return out(r.data);
+  }
   const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
   if (error || !data.user) {
     const m = error?.message ?? "";
-    if (/already|exists|registered/i.test(m)) return bad("Račun s tom e-mail adresom već postoji. Prijavite se.");
+    if (/already|exists|registered/i.test(m)) return bad("Račun s tom e-mail adresom već postoji. Prijavite se lozinkom ili Googleom.");
     if (/weak|password/i.test(m)) return bad("Lozinka je preslaba. Odaberite dužu.");
     console.error("createUser", m); return bad("Registracija nije uspjela. Pokušajte ponovno.");
   }
@@ -83,7 +113,8 @@ Deno.serve(async (req) => {
   try {
     const b = await req.json();
     if (b.action === "status") return out({ ai: !!Deno.env.get("ANTHROPIC_API_KEY") });
-    if (b.action === "register") return await register(b);
+    if (b.action === "register") return await register(req, b);
+    if (b.action === "google") return await google(req, b);
     if (b.action === "erase") return await erase(req, b);
     if (b.action === "reset") return await reset(req, b);
     if (b.action === "ai") return await ai(req, b);

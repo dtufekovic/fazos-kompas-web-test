@@ -146,7 +146,7 @@ const ring = (n, max = 100, cls = '') => h`<span class="ring ${cls}" style="--p:
 const bar = (p, cls = '') => h`<span class="bar ${cls}"><i style="width:${Math.max(0, Math.min(100, p))}%"></i></span>`;
 const card = (title, body, o = {}) => h`<section class="card ${o.cls || ''}">${title && h`<header><h3>${title}</h3>${o.side}</header>`}${body}</section>`;
 const stat = (icon, label, val, note, act) => h`<${raw(act ? `button type="button" data-act="go" data-to="${esc(act)}"` : 'div')} class="stat">${ico(icon)}<span>${label}</span><b>${val}</b><small>${note}</small></${raw(act ? 'button' : 'div')}>`;
-const hero = (title, text, side) => h`<section class="hero"><div><h2>${title}</h2><p>${text}</p></div>${side && h`<div class="hs">${side}</div>`}</section>`;
+const hero = (title, text, side, eb = 'Dobrodošli natrag') => h`<section class="hero"><div><span class="eyebrow">${eb}</span><h2>${title}</h2><p>${text}</p></div>${side && h`<div class="hs">${side}</div>`}</section>`;
 const para = t => String(t || '').split(/\n+/).filter(Boolean).map(x => h`<p>${x}</p>`);
 
 /* Kratki Markdown (AI odgovori): naslovi, liste, podebljano. Sve se prvo escapa. */
