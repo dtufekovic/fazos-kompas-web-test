@@ -1,4 +1,4 @@
-// FAZOS KOMPAS: registracija, prijava Googleom, brisanje računa, nova lozinka, predložak uputnice, e-mail i AI.
+// FAZOS KOMPAS: registracija, prijava Googleom, brisanje računa, nova lozinka, predložak uputnice, e-mail, ankete i AI.
 // Provjera prijave radi se ovdje jer registracija mora raditi i bez prijave.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { mailOn, sendMail } from "./mail.ts";
@@ -111,6 +111,19 @@ async function mail(req: Request, b: any) {
   return err ? bad(err, 502) : out({ ok: true });
 }
 
+// anketa o praksi: adresa se čita iz prijave (student) ili iz izrađenog linka (poslodavac), nikad iz zahtjeva
+async function anketa(req: Request, b: any) {
+  const { data } = await caller(req).rpc("kompas_admin");
+  if (data !== true) return bad("Samo administrator može slati ankete.", 403);
+  if (!mailOn()) return bad("Slanje e-maila još nije uključeno.", 503);
+  const subject = s(b.subject, 150).replace(/\s+/g, " "), title = s(b.title, 150) || subject, text = s(b.text, 5000);
+  if (!subject || !text) return bad("Poruka je prazna.");
+  const { data: to } = await admin.rpc("kompas_anketa_mail", { kd: b.kind === "p" ? "p" : "s", ref: s(b.ref, 160) });
+  if (!to) return bad("Nema ispravne e-mail adrese.", 404);
+  const err = await sendMail(to, subject, title, text, "Poruku ste dobili jer sudjelujete u stručnoj praksi Fakulteta agrobiotehničkih znanosti Osijek.");
+  return err ? bad(err, 502) : out({ ok: true });
+}
+
 // uputnica za praksu: potpis koordinatora i vlastiti predložak stoje u privatnom spremniku, dostupni samo administratorima
 const TPL: Record<string, [string, number, string]> = { sign: ["potpis", 400000, "image/png"], docx: ["uputnica.docx", 3200000, "application/vnd.openxmlformats-officedocument.wordprocessingml.document"] };
 const to64 = (u: Uint8Array) => { let o = ""; for (let i = 0; i < u.length; i += 32768) o += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(o); };
@@ -154,6 +167,7 @@ Deno.serve(async (req) => {
     if (b.action === "reset") return await reset(req, b);
     if (b.action === "predlozak") return await predlozak(req, b);
     if (b.action === "mail") return await mail(req, b);
+    if (b.action === "anketa") return await anketa(req, b);
     if (b.action === "ai") return await ai(req, b);
     return bad("Nepoznata radnja.");
   } catch (e) { console.error(e); return bad("Nešto nije uspjelo. Pokušajte ponovno.", 500); }

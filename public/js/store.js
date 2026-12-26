@@ -2,7 +2,7 @@
 /* Podaci: trajna zajednička baza ili, kad je nema, spremanje u ovom pregledniku. */
 
 const COLS = ['users', 'employers', 'jobs', 'jobviews', 'applications', 'interviews', 'internships', 'logs', 'convos', 'messages', 'posts', 'comments', 'groups',
-  'events', 'bookings', 'mentorships', 'recs', 'interventions', 'views', 'audit', 'gdpr', 'notifs', 'saved', 'shares', 'passport', 'aichats', 'aiinterviews', 'outcomes', 'cvversions', 'privatno', 'praksa', 'settings', 'invites', 'termini', 'dolasci'];
+  'events', 'bookings', 'mentorships', 'recs', 'interventions', 'views', 'audit', 'gdpr', 'notifs', 'saved', 'shares', 'passport', 'aichats', 'aiinterviews', 'outcomes', 'cvversions', 'privatno', 'praksa', 'settings', 'invites', 'termini', 'dolasci', 'ankete', 'odgovori', 'anklink', 'evaluacije'];
 const D = Object.fromEntries(COLS.map(c => [c, new Map()]));
 const S = { mode: 'load', ready: false, uid: null, route: 'ploca', p: {}, ui: {}, me: null, owner: false, cap: {}, seen: new Set() };
 

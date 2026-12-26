@@ -2,6 +2,7 @@
 /* Crtanje stranice i pokretanje. */
 function draw() {
   const root = $('#root'), u = me();
+  if (S.ank) { document.body.classList.remove('in'); paint(root, ankPublic()); return drawModal(); }
   if (S.gnew) { document.body.classList.remove('in'); paint(root, S.ui.role ? authView(S.ui.role) : loginView()); return drawModal(); }
   if (SES && !S.ready) return paint(root, h`<div class="splash"><img src="data/fazos-mark.svg" width="41" height="82" alt=""><b>FAZOS KOMPAS</b><p>${S.dberr || (S.slow ? 'Baza još ne odgovara. Provjerite internetsku vezu.' : 'Učitavam podatke…')}</p>${(S.slow || S.dberr) && h`<div class="acts">${btn('retry', 'Pokušaj ponovno', { cls: 'pri' })}${btn('logout', 'Odjava')}</div>`}</div>`);
   if (u && S.ready) plUse(u);
@@ -14,10 +15,10 @@ function draw() {
   if (ch && (ch.at || 0) > (ch.read?.[S.uid] || 0) && document.visibilityState === 'visible' && !S.ui.rd) { S.ui.rd = true; patch('convos', ch.id, { read: { [S.uid]: now() } }).catch(() => { }).finally(() => { S.ui.rd = false; }); scrollChat(); }
   paint(root, DEMO ? h`${demoBar()}${shell()}` : shell()); drawModal();
 }
-addEventListener('hashchange', () => { const r = location.hash.slice(1); if (me() && VIEWS[r] && r !== S.route) { if (modal) closeModal(); leaveRoom(); S.route = r; S.p = {}; draw(); scrollTo(0, 0); } });
+addEventListener('hashchange', () => { if (/^#anketa=/.test(location.hash)) { ankRead(); return draw(); } const r = location.hash.slice(1); if (me() && VIEWS[r] && r !== S.route) { if (modal) closeModal(); leaveRoom(); S.route = r; S.p = {}; draw(); scrollTo(0, 0); } });
 document.addEventListener('visibilitychange', () => { if (S.ready) changed(); });
 addEventListener('error', e => console.error(e.error || e.message));
 
 ACT.retry = () => DB.pull(true);
 { const t = mem.get('theme', ''); if (t) document.documentElement.dataset.theme = t; const r = location.hash.slice(1); if (VIEWS[r]) S.route = r; }
-plRead(); tkRead(); boot();
+plRead(); tkRead(); ankRead(); boot();

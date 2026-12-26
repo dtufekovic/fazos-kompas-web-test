@@ -11,7 +11,8 @@ const csv = rows => '\ufeff' + rows.map(r => r.map(c => { const s = String(c ?? 
 /* ---------- PDF s hrvatskim slovima ---------- */
 const PDFF = {};
 const pdfFonts = u => PDFF[u] ||= fetch(u).then(r => r.json()).catch(e => { delete PDFF[u]; throw e; });
-async function PDF({ font = 'data/pdf-font.json', foot: hasFoot = true, lang = 'hr-HR' } = {}) {
+async function PDF({ font = 'data/pdf-font.json', foot: hasFoot = true, lang = 'hr-HR', proj = false } = {}) {
+  const ozn = proj ? await projJpeg() : null, MB = ozn ? 62 : 48; /* dno stranice s oznakama projekta */
   const pdfFont = await pdfFonts(font), FK = Object.keys(pdfFont), I0 = 3 + 5 * FK.length;
   const W = 595, H = 842, M = 48, pages = [], imgs = [], links = []; let ops, y;
   const F = b => pdfFont[b] || pdfFont[b ? 'bold' : 'regular'];
@@ -32,7 +33,7 @@ async function PDF({ font = 'data/pdf-font.json', foot: hasFoot = true, lang = '
     }
     return out;
   };
-  page();
+  page(); if (ozn) imgs.push(ozn);
   /* putanja sa SVG naredbama M, L, C, Z u polju 12 x 12 */
   const pathOps = (d, x, top, k) => d.replace(/([MLCZ])([^MLCZ]*)/g, (_, c, a) => { const v = (a.match(/-?[\d.]+/g) || []).map((n, i) => (i % 2 ? H - top - n * k : x + n * k).toFixed(2)).join(' '); return c === 'Z' ? 'h ' : `${v} ${{ M: 'm', L: 'l', C: 'c' }[c]} `; });
   const circ = (x, cy, r) => { const q = r * .5523, Y = H - cy, n = v => v.toFixed(2); return `${n(x + r)} ${n(Y)} m ${n(x + r)} ${n(Y + q)} ${n(x + q)} ${n(Y + r)} ${n(x)} ${n(Y + r)} c ${n(x - q)} ${n(Y + r)} ${n(x - r)} ${n(Y + q)} ${n(x - r)} ${n(Y)} c ${n(x - r)} ${n(Y - q)} ${n(x - q)} ${n(Y - r)} ${n(x)} ${n(Y - r)} c ${n(x + q)} ${n(Y - r)} ${n(x + r)} ${n(Y - q)} ${n(x + r)} ${n(Y)} c h`; };
@@ -45,7 +46,7 @@ async function PDF({ font = 'data/pdf-font.json', foot: hasFoot = true, lang = '
     icon(ps, x, top, size, c) { const k = size / 12; for (const [d, m] of ps) ops.push(m === 'f' || m === 'w' ? `${col(m === 'f' ? c : [255, 255, 255])} rg ${pathOps(d, x, top, k)}f` : `${col(m === 'ws' ? [255, 255, 255] : c)} RG 1 J 1 j ${(CVW1[m] * k).toFixed(2)} w ${pathOps(d, x, top, k)}S`); return api; },
     link(x, top, w, hh, u) { links.push({ p: pages.length - 1, a: `<</Type/Annot/Subtype/Link/Border[0 0 0]/Rect[${[x, H - top - hh, x + w, H - top].map(v => v.toFixed(1)).join(' ')}]/A<</S/URI/URI(${encodeURI(u).replace(/%25/g, '%').replace(/[()\\]/g, '\\$&')})>>>>` }); return api; },
     text(t, { s = 10, b = false, c = [35, 45, 40], x = 0, gap = 4, lead = 1.38, w = W - 2 * M - x } = {}) {
-      for (const l of wrap(t, s, b, w)) { if (y - s < M) page(); y -= s * lead; if (l) ops.push(`BT /${b ? 'B' : 'R'} ${s} Tf ${col(c)} rg ${(M + x).toFixed(1)} ${y.toFixed(1)} Td <${hex(l, b)}> Tj ET`); }
+      for (const l of wrap(t, s, b, w)) { if (y - s < MB) page(); y -= s * lead; if (l) ops.push(`BT /${b ? 'B' : 'R'} ${s} Tf ${col(c)} rg ${(M + x).toFixed(1)} ${y.toFixed(1)} Td <${hex(l, b)}> Tj ET`); }
       y -= gap; return api;
     },
     head(t) { if (y < M + 60) page(); y -= 8; api.text(t, { s: 12.5, b: true, c: [6, 60, 37], gap: 2 }); ops.push(`${col([120, 192, 46])} RG 1.2 w ${M} ${y.toFixed(1)} m ${W - M} ${y.toFixed(1)} l S`); y -= 5; return api; },
@@ -56,7 +57,7 @@ async function PDF({ font = 'data/pdf-font.json', foot: hasFoot = true, lang = '
     },
     table(headRow, rows, ws) {
       const tot = sum(ws), cw = ws.map(w => w / tot * (W - 2 * M));
-      const row = (r, b) => { const ls = r.map((c, i) => wrap(c, 8, b, cw[i] - 6)), hh = Math.max(...ls.map(l => l.length)) * 10.5 + 5; if (y - hh < M) { page(); if (!b) row(headRow, true); } if (b) ops.push(`${col([229, 243, 214])} rg ${M} ${(y - hh).toFixed(1)} ${W - 2 * M} ${hh.toFixed(1)} re f`); let x = M; ls.forEach((l, i) => { l.forEach((t, k) => t && ops.push(`BT /${b ? 'B' : 'R'} 8 Tf ${col([35, 45, 40])} rg ${(x + 3).toFixed(1)} ${(y - 9.5 - k * 10.5).toFixed(1)} Td <${hex(t, b)}> Tj ET`)); x += cw[i]; }); y -= hh; ops.push(`${col([220, 228, 215])} RG .5 w ${M} ${y.toFixed(1)} m ${W - M} ${y.toFixed(1)} l S`); };
+      const row = (r, b) => { const ls = r.map((c, i) => wrap(c, 8, b, cw[i] - 6)), hh = Math.max(...ls.map(l => l.length)) * 10.5 + 5; if (y - hh < MB) { page(); if (!b) row(headRow, true); } if (b) ops.push(`${col([229, 243, 214])} rg ${M} ${(y - hh).toFixed(1)} ${W - 2 * M} ${hh.toFixed(1)} re f`); let x = M; ls.forEach((l, i) => { l.forEach((t, k) => t && ops.push(`BT /${b ? 'B' : 'R'} 8 Tf ${col([35, 45, 40])} rg ${(x + 3).toFixed(1)} ${(y - 9.5 - k * 10.5).toFixed(1)} Td <${hex(t, b)}> Tj ET`)); x += cw[i]; }); y -= hh; ops.push(`${col([220, 228, 215])} RG .5 w ${M} ${y.toFixed(1)} m ${W - M} ${y.toFixed(1)} l S`); };
       row(headRow, true); rows.forEach(r => row(r)); y -= 8; return api;
     },
     md(t) { for (const l of String(t).split('\n')) { const hd = l.match(/^#+\s+(.*)/), li = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/), c = s => s.replace(/\*\*?/g, ''); if (hd) api.head(c(hd[1])); else if (li) api.text('• ' + c(li[1]), { x: 8, gap: 1 }); else if (l.trim()) api.text(c(l)); } return api; },
@@ -80,7 +81,7 @@ async function PDF({ font = 'data/pdf-font.json', foot: hasFoot = true, lang = '
       }
       imgs.forEach((im, i) => obj(I0 + i, `<</Type/XObject/Subtype/Image/Width ${im.w}/Height ${im.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode>>`, im.data));
       for (let i = 0; i < pages.length; i++) {
-        const foot = `BT /R 8 Tf ${col([120, 135, 125])} rg ${M} 26 Td <${hex(`FAZOS KOMPAS · ${i + 1} / ${pages.length}`)}> Tj ET`;
+        const foot = `BT /R 8 Tf ${col([120, 135, 125])} rg ${M} 26 Td <${hex(`FAZOS KOMPAS · ${i + 1} / ${pages.length}`)}> Tj ET`.replace(`${M} 26 Td`, `${ozn ? W - M - width(`FAZOS KOMPAS · ${i + 1} / ${pages.length}`, 8) : M} 26 Td`) + (ozn ? `\nq ${(30 * ozn.w / ozn.h).toFixed(1)} 0 0 30 ${M} 16 cm /I1 Do Q` : '');
         obj(base + i * 2, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Contents ${base + i * 2 + 1} 0 R/Resources<</Font<</R 3 0 R/B 8 0 R${FK[2] ? '/I 13 0 R' : ''}>>${imgs.length ? `/XObject<<${imgs.map((_, k) => `/I${k + 1} ${I0 + k} 0 R`).join('')}>>` : ''}>>${links.some(l => l.p === i) ? `/Annots[${links.filter(l => l.p === i).map(l => l.a).join('')}]` : ''}>>`);
         obj(base + i * 2 + 1, '<</Filter/FlateDecode>>', await zip(enc.encode(pages[i].join('\n') + (hasFoot ? '\n' + foot : ''))));
       }
