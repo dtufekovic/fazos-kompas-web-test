@@ -9,6 +9,18 @@
       "kompas": false
     }
   },
+  "redirects": [
+    {
+      "source": "/praksa",
+      "destination": "/?praksa=",
+      "permanent": false
+    },
+    {
+      "source": "/praksa/:k",
+      "destination": "/?praksa=:k",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/gf/:path*",

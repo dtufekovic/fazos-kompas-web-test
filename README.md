@@ -15,6 +15,14 @@ U tablicu `app.setup` upišite red `admin_code` sa SHA-256 sažetkom jednokratno
 
 Poslodavac se može registrirati samo jednokratnim kodom. Izdaje ga administrator u Upravljanje sustavom, Poslodavci. Kod provjerava baza.
 
+## Stručna praksa
+
+1. Administrator zada semestar, rok prijava i dane po smjeru, zatim generira termine (Stručna praksa, Termini i link).
+2. Studenti se prijavljuju preko linka `/praksa` ili `/praksa/<poslodavac>`.
+3. Poslodavac odabire studente u svoje termine. Umjesto njega to može i administrator.
+4. Administrator objavi raspored. Tek tada studenti vide mjesto, a poslodavci njihov mobitel i mail.
+5. Poslodavac upisuje dolaske i potvrđuje odrađenu praksu.
+
 ## Prijava Googleom
 
 Gumb se pojavi sam kad se u Supabase, Authentication, Providers uključi Google (Client ID i Client Secret iz Google Cloud konzole). U Authentication, URL Configuration upišite adresu stranice. Ključ se ne sprema u ovaj repozitorij.

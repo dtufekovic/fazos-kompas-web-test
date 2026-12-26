@@ -21,7 +21,7 @@ const VIEWS = {
 const NAV = {
   student: ['ploca', 'praksa', 'poslovi', 'poruke', 'dnevnik', 'profil', 'cv', 'prijave', 'poslodavci', 'ai', 'razgovori', 'passport', 'mentorstva', 'dogadaji', 'zajednica', 'privatnost'],
   alumni: ['ploca', 'poslovi', 'cv', 'poruke', 'profil', 'prijave', 'poslodavci', 'ai', 'razgovori', 'passport', 'mentorstva', 'dogadaji', 'zajednica', 'privatnost'],
-  employer: ['ploca', 'radar', 'pipeline', 'poruke', 'oglasi', 'razgovori', 'dogadaji', 'tvrtka', 'analitika', 'privatnost'],
+  employer: ['ploca', 'praksa', 'radar', 'pipeline', 'poruke', 'oglasi', 'razgovori', 'dogadaji', 'tvrtka', 'analitika', 'privatnost'],
   mentor: ['ploca', 'dnevnici', 'mentorstva', 'poruke', 'zajednica', 'privatnost'],
   admin: ['ploca', 'sustav', 'praksa', 'poruke', 'analitika', 'oglasi', 'dogadaji', 'zajednica', 'privatnost'],
   advisor: ['ploca', 'intervencije', 'analitika', 'poruke', 'dogadaji', 'privatnost']

@@ -4,6 +4,7 @@ function draw() {
   const root = $('#root'), u = me();
   if (S.gnew) { document.body.classList.remove('in'); paint(root, S.ui.role ? authView(S.ui.role) : loginView()); return drawModal(); }
   if (SES && !S.ready) return paint(root, h`<div class="splash"><img src="data/fazos-mark.svg" width="41" height="82" alt=""><b>FAZOS KOMPAS</b><p>${S.dberr || (S.slow ? 'Baza još ne odgovara. Provjerite internetsku vezu.' : 'Učitavam podatke…')}</p>${(S.slow || S.dberr) && h`<div class="acts">${btn('retry', 'Pokušaj ponovno', { cls: 'pri' })}${btn('logout', 'Odjava')}</div>`}</div>`);
+  if (u && S.ready) plUse(u);
   if (!SES || !u) { document.body.classList.remove('in'); paint(root, loginView()); return drawModal(); }
   if (!act(u)) { document.body.classList.remove('in'); paint(root, waitView(u)); return drawModal(); }
   if (!NAV[u.role].includes(S.route)) S.route = 'ploca';
@@ -18,4 +19,4 @@ addEventListener('error', e => console.error(e.error || e.message));
 
 ACT.retry = () => DB.pull(true);
 { const t = mem.get('theme', ''); if (t) document.documentElement.dataset.theme = t; const r = location.hash.slice(1); if (VIEWS[r]) S.route = r; }
-boot(); tplInfo();
+plRead(); boot(); tplInfo();
