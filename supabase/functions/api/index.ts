@@ -1,0 +1,92 @@
+// FAZOS KOMPAS: registracija, brisanje računa, nova lozinka i AI.
+// Provjera prijave radi se ovdje jer registracija mora raditi i bez prijave.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const URL_ = Deno.env.get("SUPABASE_URL")!;
+const admin = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Max-Age": "86400" };
+const out = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const bad = (message: string, status = 400) => out({ message }, status);
+const caller = (req: Request) => createClient(URL_, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false }, global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+const s = (v: unknown, n = 120) => String(v ?? "").trim().slice(0, n);
+
+async function register(b: any) {
+  if (b.web2) return bad("Registracija nije uspjela.");
+  const role = s(b.role, 20), email = s(b.email, 160).toLowerCase(), password = String(b.password ?? ""), name = s(b.name, 100).replace(/\s+/g, " ");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return bad("E-mail adresa nije ispravna.");
+  if (password.length < 8 || password.length > 72) return bad("Lozinka mora imati od 8 do 72 znaka.");
+  if (name.length < 3) return bad("Upišite ime i prezime.");
+  const { data: free, error: busy } = await admin.rpc("kompas_can_register");
+  if (busy) { console.error("can_register", busy.message); return bad("Registracija trenutačno ne radi. Pokušajte kasnije.", 503); }
+  if (!free) return bad("Trenutačno je previše registracija na čekanju. Pokušajte kasnije.", 429);
+  const p: Record<string, unknown> = { role, name, email, city: s(b.city, 80), consents: {} };
+  for (const k of ["employers", "ai", "mentor", "alumni", "events", "gps", "photos", "farm"]) (p.consents as any)[k] = b.consents?.[k] === true;
+  if (role === "admin") p.code = s(b.code, 60);
+  if (role === "employer") {
+    const c = b.company ?? {}, web = s(c.web, 200);
+    if (!s(c.name)) return bad("Upišite naziv tvrtke.");
+    p.company = { name: s(c.name), industry: s(c.industry), city: s(b.city, 80), web: /^https:\/\//.test(web) ? web : "", evp: "", about: "", benefits: "" };
+  }
+  if (role === "student" || role === "alumni") {
+    const [first, ...rest] = name.split(" ");
+    Object.assign(p, { county: s(b.county, 60), program: s(b.program, 80), year: s(b.year, 40), interests: s(b.interests, 300), jmbag: s(b.jmbag, 20), opg: { has: b.opg?.has === true, types: (Array.isArray(b.opg?.types) ? b.opg.types : []).slice(0, 12).map((x: unknown) => s(x, 40)) }, cv: { personal: { first, last: rest.join(" "), email, city: s(b.city, 80), country: "Hrvatska" } } });
+  }
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  if (error || !data.user) {
+    const m = error?.message ?? "";
+    if (/already|exists|registered/i.test(m)) return bad("Račun s tom e-mail adresom već postoji. Prijavite se.");
+    if (/weak|password/i.test(m)) return bad("Lozinka je preslaba. Odaberite dužu.");
+    console.error("createUser", m); return bad("Registracija nije uspjela. Pokušajte ponovno.");
+  }
+  const r = await admin.rpc("kompas_register", { uid: data.user.id, p });
+  if (r.error) { await admin.auth.admin.deleteUser(data.user.id); if (r.error.code !== "P0001") console.error("register", r.error.message); return bad(r.error.code === "P0001" ? r.error.message : "Registracija nije uspjela."); }
+  return out(r.data);
+}
+
+async function erase(req: Request, b: any) {
+  const target = s(b.target, 60);
+  const { data, error } = await caller(req).rpc("kompas_erase", { target });
+  if (error) return bad(error.code === "P0001" ? error.message : "Brisanje nije uspjelo.", 403);
+  if (!data) return bad("Račun ne postoji.", 404);
+  const { data: files } = await admin.storage.from("slike").list(target, { limit: 1000 });
+  if (files?.length) await admin.storage.from("slike").remove(files.map((f: any) => `${target}/${f.name}`));
+  const d = await admin.auth.admin.deleteUser(target);
+  if (d.error) { console.error("deleteUser", d.error.message); return bad("Podaci su obrisani, ali prijava nije. Pokušajte ponovno."); }
+  return out({ ok: true });
+}
+
+async function reset(req: Request, b: any) {
+  const { data } = await caller(req).rpc("kompas_admin");
+  if (data !== true) return bad("Samo administrator može postaviti novu lozinku.", 403);
+  const abc = "abcdefghjkmnpqrstuvwxyz23456789", r = crypto.getRandomValues(new Uint8Array(12));
+  const password = [...r].map((x) => abc[x % abc.length]).join("").replace(/(.{4})(?=.)/g, "$1-");
+  const { error } = await admin.auth.admin.updateUserById(s(b.target, 60), { password });
+  if (error) { console.error("reset", error.message); return bad("Nova lozinka nije postavljena."); }
+  return out({ password });
+}
+
+async function ai(req: Request, b: any) {
+  const key = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!key) return bad("AI još nije uključen. Administrator treba dodati ključ.", 503);
+  const { data } = await caller(req).rpc("kompas_ai");
+  if (data !== true) return bad("Dosegli ste dnevno ograničenje AI upita.", 429);
+  const messages = (Array.isArray(b.messages) ? b.messages : []).slice(-40).map((m: any) => ({ role: m.role === "assistant" ? "assistant" : "user", content: s(m.content, 60000) })).filter((m: any) => m.content);
+  if (!messages.length || JSON.stringify(messages).length > 160000) return bad("Upit je prazan ili predug.");
+  const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: JSON.stringify({ model: Deno.env.get("AI_MODEL") ?? "claude-haiku-5-5", max_tokens: 4000, messages }) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) { console.error("AI", r.status, j?.error?.type, j?.error?.message); return bad("AI usluga trenutačno ne odgovara.", 502); }
+  return out({ text: (j.content ?? []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("") });
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  try {
+    const b = await req.json();
+    if (b.action === "status") return out({ ai: !!Deno.env.get("ANTHROPIC_API_KEY") });
+    if (b.action === "register") return await register(b);
+    if (b.action === "erase") return await erase(req, b);
+    if (b.action === "reset") return await reset(req, b);
+    if (b.action === "ai") return await ai(req, b);
+    return bad("Nepoznata radnja.");
+  } catch (e) { console.error(e); return bad("Nešto nije uspjelo. Pokušajte ponovno.", 500); }
+});

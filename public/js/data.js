@@ -1,0 +1,73 @@
+'use strict';
+/* Stalni popisi: uloge, izbornici, statusi, cjeline životopisa. */
+
+const ROLES = {
+  student: { l: 'Student', i: 'cap', d: 'Izgradi profil, pronađi praksu i pripremi se za prvi posao.' },
+  employer: { l: 'Poslodavac', i: 'building', d: 'Pronađi talente, upravljaj oglasima i vodi kandidatov put.' },
+  mentor: { l: 'Mentor', i: 'book', d: 'Prati stručnu praksu, odobravaj zapise i usmjeravaj studente.' },
+  alumni: { l: 'Alumni', i: 'people', d: 'Razvijaj karijeru, traži posao i podrži nove generacije.' },
+  admin: { l: 'Administrator', i: 'gear', d: 'Upravljaj sustavom, privolama i analitikom fakulteta.' },
+  advisor: { l: 'Karijerni savjetnik', i: 'target', d: 'Prepoznaj studente kojima treba podrška i predloži intervencije.' }
+};
+/* pogled: [naziv, ikona] */
+const VIEWS = {
+  ploca: ['Nadzorna ploča', 'compass'], profil: ['Moj profil', 'user'], cv: ['Moj CV', 'file'], poslovi: ['Preporučeni poslovi', 'briefcase'],
+  prijave: ['Moje prijave', 'list'], poslodavci: ['Poslodavci', 'building'], praksa: ['Stručna praksa', 'cap'], dnevnik: ['Dnevnik prakse', 'book'], ai: ['AI Interview Room', 'robot'],
+  razgovori: ['Video razgovor', 'video'], passport: ['Career Passport', 'badge'], dogadaji: ['Speed Dating', 'calendar'], poruke: ['Poruke', 'chat'],
+  zajednica: ['Alumni Connect', 'people'], privatnost: ['Privatnost i GDPR', 'lock'], radar: ['FAZOS Talent Radar', 'radar'], pipeline: ['Talent Pipeline', 'target'],
+  oglasi: ['Oglasi', 'briefcase'], tvrtka: ['Profil tvrtke', 'building'], analitika: ['Analitika', 'chart'], dnevnici: ['Dnevnici studenata', 'book'],
+  mentorstva: ['Prakse i mentorstva', 'people'], sustav: ['Upravljanje sustavom', 'gear'], intervencije: ['Intervencije', 'target']
+};
+const NAV = {
+  student: ['ploca', 'praksa', 'poslovi', 'poruke', 'dnevnik', 'profil', 'cv', 'prijave', 'poslodavci', 'ai', 'razgovori', 'passport', 'mentorstva', 'dogadaji', 'zajednica', 'privatnost'],
+  alumni: ['ploca', 'poslovi', 'cv', 'poruke', 'profil', 'prijave', 'poslodavci', 'ai', 'razgovori', 'passport', 'mentorstva', 'dogadaji', 'zajednica', 'privatnost'],
+  employer: ['ploca', 'radar', 'pipeline', 'poruke', 'oglasi', 'razgovori', 'dogadaji', 'tvrtka', 'analitika', 'privatnost'],
+  mentor: ['ploca', 'dnevnici', 'mentorstva', 'poruke', 'zajednica', 'privatnost'],
+  admin: ['ploca', 'sustav', 'praksa', 'poruke', 'analitika', 'oglasi', 'dogadaji', 'zajednica', 'privatnost'],
+  advisor: ['ploca', 'intervencije', 'analitika', 'poruke', 'dogadaji', 'privatnost']
+};
+const APP = ['Prijavljen', 'Pregledan', 'U užem izboru', 'Pozvan na intervju', 'Intervju odrađen', 'Ponuda poslana', 'Zaposlen', 'Odbijen'];
+const APP_STUDENT = ['Prijava poslana', 'Pregledana', 'U užem izboru', 'Pozvan na intervju', 'Intervju odrađen', 'Ponuda', 'Prihvaćeno', 'Odbijeno'];
+const PROGRAMS = ['Agroekonomika', 'Bilinogojstvo', 'Biljna proizvodnja', 'Zaštita bilja', 'Oplemenjivanje bilja i sjemenarstvo', 'Ekološka poljoprivreda', 'Hortikultura', 'Povrćarstvo i cvjećarstvo', 'Voćarstvo', 'Vinogradarstvo i vinarstvo', 'Mehanizacija', 'Zootehnika', 'Specijalna zootehnika', 'Hranidba domaćih životinja', 'Lovstvo i pčelarstvo', 'Drugi smjer'];
+const YEARS = ['1. godina preddiplomskog', '2. godina preddiplomskog', '3. godina preddiplomskog', '1. godina diplomskog', '2. godina diplomskog'];
+const GENS = Array.from({ length: 15 }, (_, i) => `Alumni ${new Date().getFullYear() - i}.`);
+const COUNTIES = ['Osječko-baranjska', 'Vukovarsko-srijemska', 'Brodsko-posavska', 'Požeško-slavonska', 'Virovitičko-podravska', 'Koprivničko-križevačka', 'Bjelovarsko-bilogorska', 'Grad Zagreb', 'Zagrebačka', 'Ostalo'];
+const JOBTYPES = ['Posao', 'Praksa', 'Studentski posao', 'Pripravništvo', 'Stipendija', 'Projektni zadatak'];
+const MODES = ['Na lokaciji', 'Hibridno', 'Na daljinu'];
+const FARM = ['Ratarstvo', 'Povrćarstvo', 'Voćarstvo', 'Vinogradarstvo', 'Svinjogojstvo', 'Perad', 'Govedarstvo', 'Mljekarstvo'];
+const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+const LEVELS = ['Osnovna', 'Srednja', 'Napredna', 'Stručna'];
+const CONSENTS = [
+  ['employers', 'Prikaz profila poslodavcima', 'Bez nje vas Talent Radar ne prikazuje.'],
+  ['ai', 'AI analiza', 'Bez nje su AI alati isključeni za vaš račun.'],
+  ['mentor', 'Mentorstvo', 'Mentori vas mogu pronaći i preporučiti.'],
+  ['alumni', 'Alumni mreža', 'Objave i komentari u zajednici.'],
+  ['events', 'Career Breakpoint događaji', 'Prijave na događaje i speed dating.'],
+  ['gps', 'Lokacija pri prijavi dolaska', 'Bilježi se samo pri dolasku i odlasku.'],
+  ['photos', 'Fotografije dnevnika prakse', 'Fotografije vide mentor i vi.'],
+  ['farm', 'Podaci o OPG-u u Talent Radaru', 'Koriste se samo za filtriranje kandidata.']
+];
+const CRITERIA = [['exp', 'Stručnost i primjena znanja'], ['ini', 'Inicijativa i samostalnost'], ['res', 'Odgovornost i točnost'], ['com', 'Profesionalna komunikacija'], ['team', 'Timski rad']];
+
+/* Životopis: cjelina -> polja. type: text | area | month | sel */
+const T = (k, l, t = 'text', opts) => ({ k, l, t, opts });
+const CV = [
+  { k: 'personal', l: 'Osobni podaci', one: true, f: [T('first', 'Ime'), T('last', 'Prezime'), T('email', 'E-mail', 'email'), T('phone', 'Telefon', 'tel'), T('address', 'Adresa'), T('city', 'Grad'), T('zip', 'Poštanski broj'), T('country', 'Država'), T('birth', 'Datum rođenja', 'date'), T('nation', 'Državljanstvo'), T('linkedin', 'LinkedIn', 'url'), T('web', 'Web stranica', 'url')] },
+  { k: 'about', l: 'O meni', one: true, f: [T('summary', 'Profesionalni sažetak', 'area'), T('goal', 'Profesionalni cilj', 'area')] },
+  { k: 'work', l: 'Radno iskustvo', f: [T('title', 'Radno mjesto'), T('org', 'Poslodavac'), T('place', 'Lokacija'), T('from', 'Početak', 'date'), T('to', 'Završetak', 'date'), T('desc', 'Odgovornosti', 'area'), T('wins', 'Ključna postignuća', 'area')] },
+  { k: 'edu', l: 'Obrazovanje i osposobljavanje', f: [T('title', 'Studij / program'), T('org', 'Ustanova'), T('level', 'Razina'), T('degree', 'Stečeni naziv'), T('from', 'Početak', 'date'), T('to', 'Završetak', 'date'), T('gpa', 'Prosjek ocjena'), T('thesis', 'Tema završnog rada'), T('desc', 'Dodatno', 'area')] },
+  { k: 'lang', l: 'Jezične vještine', f: [T('title', 'Jezik'), T('listen', 'Slušanje', 'sel', CEFR), T('read', 'Čitanje', 'sel', CEFR), T('talk', 'Govorna interakcija', 'sel', CEFR), T('speak', 'Govorna produkcija', 'sel', CEFR), T('write', 'Pisanje', 'sel', CEFR)] },
+  { k: 'digital', l: 'Digitalne vještine', skill: true, f: [T('title', 'Vještina'), T('level', 'Razina', 'sel', LEVELS)] },
+  { k: 'soft', l: 'Organizacijske i komunikacijske vještine', skill: true, f: [T('title', 'Vještina'), T('desc', 'Opis', 'area'), T('proof', 'Primjer primjene', 'area')] },
+  { k: 'pro', l: 'Stručne kompetencije', skill: true, f: [T('title', 'Kompetencija'), T('level', 'Razina', 'sel', LEVELS), T('desc', 'Opis', 'area')] },
+  { k: 'projects', l: 'Projekti', f: [T('title', 'Naziv projekta'), T('org', 'Organizacija'), T('role', 'Uloga'), T('from', 'Početak', 'date'), T('to', 'Završetak', 'date'), T('desc', 'Opis', 'area'), T('wins', 'Ključni rezultati', 'area')] },
+  { k: 'pubs', l: 'Publikacije i znanstveni radovi', f: [T('title', 'Naslov'), T('org', 'Časopis / izdavač'), T('year', 'Godina'), T('link', 'Poveznica', 'url')] },
+  { k: 'conf', l: 'Konferencije i stručni skupovi', f: [T('title', 'Događaj'), T('org', 'Organizator'), T('year', 'Godina'), T('role', 'Uloga')] },
+  { k: 'certs', l: 'Certifikati i licence', f: [T('title', 'Certifikat'), T('org', 'Institucija'), T('from', 'Datum izdavanja', 'date'), T('num', 'Broj certifikata')] },
+  { k: 'vol', l: 'Volontersko iskustvo', f: [T('title', 'Organizacija'), T('role', 'Uloga'), T('period', 'Razdoblje'), T('desc', 'Aktivnosti', 'area')] },
+  { k: 'awards', l: 'Nagrade i priznanja', f: [T('title', 'Nagrada'), T('org', 'Dodijelio'), T('year', 'Godina'), T('desc', 'Opis', 'area')] },
+  { k: 'member', l: 'Članstva', f: [T('title', 'Organizacija'), T('role', 'Funkcija'), T('period', 'Razdoblje')] },
+  { k: 'hobby', l: 'Interesi i hobiji', f: [T('title', 'Interes'), T('desc', 'Opis', 'area')] },
+  { k: 'licence', l: 'Vozačka dozvola', one: true, f: [T('cats', 'Kategorije')] }
+];
+const CVMAP = Object.fromEntries(CV.map(s => [s.k, s]));

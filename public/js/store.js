@@ -1,0 +1,196 @@
+'use strict';
+/* Podaci: trajna zajednička baza ili, kad je nema, spremanje u ovom pregledniku. */
+
+const COLS = ['users', 'employers', 'jobs', 'jobviews', 'applications', 'interviews', 'internships', 'logs', 'convos', 'messages', 'posts', 'comments', 'groups',
+  'events', 'bookings', 'mentorships', 'recs', 'interventions', 'views', 'audit', 'gdpr', 'notifs', 'saved', 'shares', 'passport', 'aichats', 'aiinterviews', 'outcomes', 'cvversions', 'praksa', 'settings'];
+const D = Object.fromEntries(COLS.map(c => [c, new Map()]));
+const S = { mode: 'load', ready: false, uid: null, route: 'ploca', p: {}, ui: {}, me: null, owner: false, cap: {}, seen: new Set() };
+
+const all = (c, f) => { const a = [...D[c].values()]; return f ? a.filter(f) : a; };
+const one = (c, id) => id ? D[c].get(id) : undefined;
+
+/* ---- prijava ---- */
+let SES = mem.get('ses', null), refreshing = null;
+const saveSes = x => { SES = x && { a: x.access_token, r: x.refresh_token, u: x.user?.id || SES?.u, e: now() + (x.expires_in || 3600) * 1000 }; x ? mem.set('ses', SES) : mem.del('ses'); };
+async function http(path, { method = 'POST', body, auth = true, raw, headers = {} } = {}) {
+  const had = auth && SES; if (had && SES.e - now() < 60000) await refresh(); if (had && !SES) expired();
+  const h = { apikey: CFG.key, ...headers }; if (auth && SES) h.Authorization = 'Bearer ' + SES.a; if (body && !raw) h['Content-Type'] = 'application/json';
+  let r; try { r = await fetch(CFG.url + path, { method, headers: h, body: raw ? body : body && JSON.stringify(body) }); } catch { throw { code: 'net', message: 'Nema veze s poslužiteljem. Provjerite internet.' }; }
+  if (r.status === 401 && had) expired();
+  const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch { }
+  if (!r.ok) throw { code: j?.code === 'P0001' || path.startsWith('/functions') ? 'user' : j?.error_code || j?.code || 'net', message: j?.message || j?.msg || j?.error_description || 'Poslužitelj trenutačno ne odgovara.' };
+  return j;
+}
+function expired(m = 'Prijava je istekla. Prijavite se ponovno.') { saveSes(null); S.uid = null; wipeMem(); S.ui = {}; closeModal(); changed(); throw { code: 'user', message: m }; }
+const refresh = () => refreshing ||= (async () => {
+  try { const r = await fetch(CFG.url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: SES.r }) }); if (r.ok) saveSes(await r.json()); else if (r.status < 500) saveSes(null); } catch { } finally { refreshing = null; }
+})();
+const api = (action, body = {}) => http('/functions/v1/api', { body: { action, ...body } });
+
+/* ---- baza: poslužitelj šalje samo ono što korisnik smije vidjeti ---- */
+class ServerDB {
+  constructor() { this.chain = Promise.resolve(); this.busy = new Map(); this.since = null; this.lastFull = 0; }
+  rpc(ops) { return http('/rest/v1/rpc/kompas_write', { body: { ops } }); }
+  local(c, id, v) { const m = new Map(D[c]); if (v) m.set(id, { ...v, id }); else m.delete(id); D[c] = m; changed(); }
+  send(op, c, id, d, opt) {
+    const k = c + '/' + id, old = D[c].get(id), mark = n => { const v = (this.busy.get(k) || 0) + n; v > 0 ? this.busy.set(k, v) : this.busy.delete(k); };
+    if (opt !== undefined) this.local(c, id, opt); mark(1);
+    const p = this.chain.then(() => this.rpc([{ op, c, i: id, d }])).then(r => { mark(-1); return r[0]; }, e => { mark(-1); if (opt !== undefined) this.local(c, id, old); throw e; });
+    this.chain = p.catch(() => { }); return p;
+  }
+  set(c, id, d) { return this.send('set', c, id, d, d); }
+  update(c, id, d) { const o = clone(D[c].get(id) || {}); const mg = (a, b) => { for (const k in b) if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) mg(a[k], b[k]); else a[k] = b[k]; }; mg(o, clone(d)); return this.send('update', c, id, d, o); }
+  del(c, id) { return this.send('del', c, id, undefined, null); }
+  async claim(c, id, d) { const r = await this.send('claim', c, id, d); await this.pull(); return r === true; }
+  async pull(full) {
+    if (!SES || this.pulling) return; this.pulling = true;
+    try {
+      full ||= !this.since || now() - this.lastFull > 180000;
+      const r = await http('/rest/v1/rpc/kompas_pull', { body: full ? {} : { since: this.since } });
+      if (r.me === null) expired('Ovaj račun više ne postoji.');
+      this.since = r.now; S.dberr = ''; S.slow = false;
+      if (full) { this.lastFull = now(); for (const c of COLS) { const keep = [...D[c]].filter(([id]) => this.busy.has(c + '/' + id)); D[c] = new Map(keep); } }
+      const touched = new Set();
+      for (const [c, id, v] of r.docs) { if (!D[c] || this.busy.has(c + '/' + id)) continue; if (!touched.has(c)) { D[c] = new Map(D[c]); touched.add(c); } if (v) D[c].set(id, { ...v, id }); else D[c].delete(id); }
+      S.ready = true; if (full || touched.size) changed();
+    } catch (e) { if (!SES) toast(e.message, 'err'); else S.dberr = e.message || 'Veza s bazom je prekinuta.'; changed(); }
+    finally { this.pulling = false; }
+  }
+}
+let DB = null;
+const strip = d => { const o = clone(d); delete o.id; return o; };
+const put = (c, id, d) => DB.set(c, id, strip(d));
+const patch = (c, id, d) => DB.update(c, id, strip(d));
+const del = (c, id) => DB.del(c, id);
+const add = async (c, d, id = rid()) => { await put(c, id, d); return id; };
+
+/* ---- pokretanje ---- */
+let drawTimer = 0;
+const changed = () => { if (!drawTimer) drawTimer = requestAnimationFrame(() => { drawTimer = 0; draw(); }); };
+const wipeMem = () => { for (const c of COLS) D[c] = new Map(); DB.since = null; S.ready = false; };
+async function boot() {
+  S.mode = 'supa'; DB = new ServerDB();
+  api('status').then(r => { S.cap.sample = r.ai ? askAi() : null; changed(); }).catch(() => { });
+  if (SES) { S.uid = SES.u; draw(); setTimeout(() => { if (!S.ready) { S.slow = true; changed(); } }, 10000); await DB.pull(true); }
+  draw();
+  const tick = async () => { if (SES && (document.visibilityState === 'visible' || now() - S.tick > 30000)) { S.tick = now(); await DB.pull(); } setTimeout(tick, 5000); };
+  S.tick = 0; tick(); addEventListener('focus', () => DB.pull());
+}
+async function signIn(email, password) {
+  let r; try { r = await http('/auth/v1/token?grant_type=password', { auth: false, body: { email, password } }); } catch (e) { fail(e.code === 'invalid_credentials' ? 'E-mail ili lozinka nisu ispravni.' : e.code === 'over_request_rate_limit' ? 'Previše pokušaja. Pričekajte nekoliko minuta.' : e.message); }
+  saveSes(r); wipeMem(); S.uid = r.user.id; S.ui = {}; S.p = {}; S.route = 'ploca'; if (location.hash.length > 1) history.replaceState(null, '', location.pathname); await DB.pull(true); if (S.dberr) fail(S.dberr); if (act(me())) audit('Prijava u sustav', 'Uspješno'); scrollTo(0, 0);
+}
+/* AI preko poslužitelja, da ključ ostane skriven */
+function askAi() {
+  const f = async (input, o = {}) => { const r = await api('ai', { messages: typeof input === 'string' ? [{ role: 'user', content: input }] : input.map(m => ({ role: m.role, content: m.content })) }); o.onText?.({ text: r.text, delta: r.text }); return { text: r.text }; };
+  f.json = async i => { const { text } = await f(i + '\nBez teksta prije ili poslije JSON-a.'); const m = text.match(/[\[{][\s\S]*[\]}]/); try { return JSON.parse(m[0]); } catch { throw { code: 'invalid_json' }; } };
+  return f;
+}
+/* slike u privatnom spremniku; poveznica vrijedi sat vremena */
+async function putImage(blob) { const id = `${S.uid}/${rid()}${Math.random().toString(36).slice(2, 10)}.jpg`; await http('/storage/v1/object/slike/' + id, { body: blob, raw: true, headers: { 'Content-Type': 'image/jpeg' } }); return { id }; }
+const PIC = new Map(); let picWant = new Set(), picT = 0;
+function picSign() { picT = 0; const paths = [...picWant]; picWant = new Set(); http('/storage/v1/object/sign/slike', { body: { expiresIn: 3600, paths } }).then(r => { r.forEach(x => PIC.set(x.path, { u: x.signedURL ? CFG.url + '/storage/v1' + x.signedURL : '', t: now() })); changed(); }).catch(() => { }); }
+
+/* ---------- tko sam ---------- */
+const me = () => one('users', S.uid);
+const role = () => me()?.role;
+const myEmp = () => one('employers', me()?.employerId);
+const isCand = u => u && (u.role === 'student' || u.role === 'alumni');
+const act = u => u && u.approved !== false;   // račun je odobrio administrator
+const consent = (u, k) => u?.consents?.[k] !== false;
+const nameOf = id => one('users', id)?.name || 'Obrisani korisnik';
+const empName = id => one('employers', id)?.name || 'Poslodavac';
+
+/* ---------- bilješke o radnjama ---------- */
+const audit = (what, status = 'Evidentirano') => add('audit', { at: now(), who: S.uid, name: me()?.name || '', what, status }).catch(() => { });
+const notify = (to, text, link = 'ploca') => to && to !== S.uid ? add('notifs', { to, text, link, at: now(), read: false }).catch(() => { }) : null;
+const empUsers = eid => all('users', u => u.role === 'employer' && u.employerId === eid);
+const notifyEmp = (eid, text, link) => empUsers(eid).forEach(u => notify(u.id, text, link));
+const notifyRole = (r, text, link) => all('users', u => u.role === r).forEach(u => notify(u.id, text, link));
+
+/* ---------- razgovori ---------- */
+const convoId = (a, b) => 'c-' + [a, b].sort().join('_');
+async function say(to, text, o = {}) {
+  const id = convoId(S.uid, to), at = now();
+  if (!one('convos', id)) await put('convos', id, { members: [S.uid, to], last: text, at, read: { [S.uid]: at } });
+  else await patch('convos', id, { last: text, at, read: { [S.uid]: at } });
+  await add('messages', { convo: id, from: S.uid, text, at, ...o });
+  notify(to, `Nova poruka: ${me().name}`, 'poruke');
+  return id;
+}
+const unread = () => all('convos', c => c.members?.includes(S.uid) && (c.at || 0) > (c.read?.[S.uid] || 0));
+
+/* ---------- životopis, spremnost, podudarnost ---------- */
+const cvOf = u => u?.cv || {};
+const secFill = (cv, s) => s.one ? s.f.filter(f => cv[s.k]?.[f.k]).length / Math.min(s.f.length, s.k === 'personal' ? 7 : s.f.length) : (cv[s.k]?.length ? 1 : 0);
+const CVW = { personal: 15, about: 15, work: 15, edu: 15, lang: 8, digital: 8, pro: 8, soft: 4, projects: 6, certs: 3, vol: 3 };
+const cvPct = u => Math.round(Object.entries(CVW).reduce((a, [k, w]) => a + Math.min(1, secFill(cvOf(u), CVMAP[k])) * w, 0));
+const cvMissing = u => Object.keys(CVW).filter(k => secFill(cvOf(u), CVMAP[k]) < 0.6).map(k => CVMAP[k].l);
+const PF = [['photo', 'fotografija'], ['name', 'ime'], ['email', 'e-mail'], ['phone', 'telefon'], ['city', 'mjesto'], ['program', 'smjer'], ['summary', 'sažetak'], ['interests', 'karijerni interesi']];
+const profMissing = u => PF.filter(([k]) => !u?.[k]?.length && !(u?._s && (k === 'phone' || k === 'email'))).map(x => x[1]);
+const profPct = u => Math.round((PF.length - profMissing(u).length) / PF.length * 100);
+const skillsOf = u => { const cv = cvOf(u); return [...new Set([...['pro', 'digital', 'soft'].flatMap(k => (cv[k] || []).map(x => x.title)), ...(u?.skills || [])].filter(Boolean))]; };
+const cvText = u => norm(JSON.stringify([cvOf(u), u?.skills, u?.interests, u?.summary]));
+const expYears = u => { const ms = sum((cvOf(u).work || []).map(w => { const a = dayObj(w.from), b = dayObj(w.to) || new Date(); return a && b > a ? b - a : 0; })); return Math.round(ms / 31557600000 * 10) / 10; };
+
+const logMin = l => { const m = t => { const [a, b] = String(t || '').split(':').map(Number); return a * 60 + (b || 0); }; const d = l.in && l.out ? m(l.out) - m(l.in) : 0; return d < 0 ? d + 1440 : d; };
+const hm = m => `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
+const internOf = uid => all('internships', x => x.userId === uid).sort(by('at', -1))[0];
+const logsOf = x => x ? all('logs', l => l.internshipId === x.id).sort(by('date', -1)) : [];
+const hoursOf = (x, onlyOk) => Math.round(sum(logsOf(x).filter(l => onlyOk ? l.status === 'approved' : l.status !== 'draft').map(logMin)) / 60);
+const avgScore = o => { const v = CRITERIA.map(([k]) => o?.[k]).filter(Boolean); return v.length ? sum(v) / v.length : 0; };
+
+const factsOf = u => {
+  if (u._s) return { hrs: Number(u._s.int?.ok) || 0, total: Number(u._s.int?.total) || 0, place: u._s.int?.place || '', iv: Number(u._s.iv) || 0, pass: u._s.pass, apps: u._s.apps, rec: u._s.rec };
+  const x = internOf(u.id);
+  return { hrs: x ? hoursOf(x, true) : 0, total: x ? x.total || 120 : 0, place: x?.place || '', iv: Math.max(0, ...all('aiinterviews', a => a.userId === u.id && a.result).map(a => Number(a.result.score) || 0)), pass: all('passport', p => p.userId === u.id && p.ok).length, apps: all('applications', a => a.userId === u.id).length, rec: all('recs', r => r.to === u.id && r.status === 'approved').length };
+};
+function readiness(u) {
+  const f = factsOf(u), hrs = f.total ? Math.min(1, f.hrs / f.total) : 0, best = f.iv, pass = f.pass, apps = f.apps, rec = f.rec;
+  const work = (cvOf(u).work || []).length;
+  const parts = [
+    ['Profil', profPct(u) / 100 * 15, 15, 'profil', 'Dovršite osobni profil'],
+    ['Životopis', cvPct(u) / 100 * 25, 25, 'cv', 'Dopunite cjeline životopisa'],
+    [u.role === 'alumni' ? 'Radno iskustvo' : 'Stručna praksa', (u.role === 'alumni' ? Math.max(hrs, Math.min(1, work / 2)) : Math.max(hrs, work ? .4 : 0)) * 20, 20, u.role === 'alumni' ? 'cv' : 'dnevnik', u.role === 'alumni' ? 'Upišite radno iskustvo' : 'Prikupite odobrene sate prakse'],
+    ['AI intervju', best / 100 * 15, 15, 'ai', 'Odradite AI intervju'],
+    ['Potvrđene aktivnosti', Math.min(10, pass * 5), 10, 'passport', 'Dodajte potvrđenu aktivnost'],
+    ['Prijave', Math.min(10, apps ? 5 + (apps - 1) * 2.5 : 0), 10, 'poslovi', 'Prijavite se na priliku'],
+    ['Preporuke', rec ? 5 : 0, 5, 'mentorstva', 'Zatražite preporuku mentora']
+  ].map(([l, v, m, to, tip]) => ({ l, v: Math.round(v), m, to, tip }));
+  const total = Math.min(100, sum(parts.map(p => p.v)));
+  return { total, parts, label: total >= 75 ? 'Spremni za tržište rada' : total >= 50 ? 'Na dobrom putu' : 'Vrijeme je za prve korake', next: [...parts].sort((a, b) => (b.m - b.v) - (a.m - a.v))[0] };
+}
+const xpOf = u => {
+  const id = u.id;
+  return all('cvversions', v => v.userId === id).length * 50 + all('logs', l => l.userId === id && l.status === 'approved').length * 40 + all('applications', a => a.userId === id).length * 30 +
+    all('aiinterviews', a => a.userId === id && a.result).length * 80 + all('passport', p => p.userId === id && p.ok).length * 60 + all('posts', p => p.from === id).length * 10 + all('bookings', b => b.userId === id).length * 20 + profPct(u) * 2;
+};
+const levelOf = xp => { const n = Math.floor(xp / 300) + 1; return `Razina ${n} · ${['Početnik', 'Istraživač', 'Suradnik', 'Stručnjak', 'Ambasador'][Math.min(4, n - 1)]}`; };
+
+/* Podudarnost kandidata i oglasa: vještine 55, smjer 20, spremnost 15, mjesto 10. */
+function match(u, j) {
+  const txt = cvText(u), need = j.skills || [];
+  const hits = need.filter(s => txt.includes(norm(s))), miss = need.filter(s => !hits.includes(s));
+  const prog = !j.programs?.length || j.programs.includes(u.program);
+  const near = j.mode === 'Na daljinu' || norm(j.city) === norm(u.city) || (j.county && j.county === u.county);
+  const score = Math.round((need.length ? hits.length / need.length : .6) * 55 + (prog ? 20 : 4) + readiness(u).total / 100 * 15 + (near ? 10 : j.mode === 'Hibridno' ? 5 : 2));
+  return { score, hits, miss, prog, near };
+}
+const openJobs = () => all('jobs', j => j.status === 'active' && one('employers', j.employerId)?.approved !== false);
+const appOf = (uid, jid) => all('applications', a => a.userId === uid && a.jobId === jid && !a.withdrawn)[0];
+const blockedBy = (u, eid) => !!u.blocked?.[eid];
+/* Koga poslodavac smije vidjeti: privola, Privacy Shield i blokade; vlastiti prijavljeni kandidati uvijek. */
+const visibleTo = (u, eid) => act(u) && (all('applications', a => a.userId === u.id && a.employerId === eid && !a.withdrawn).length > 0 || (consent(u, 'employers') && !u.shield && !blockedBy(u, eid) && u.open !== false));
+
+const EMPTYPIC = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const picUrl = id => { if (/^(data:|blob:)/.test(id)) return id; const p = PIC.get(id); if (p && now() - p.t < 3300000) return p.u || EMPTYPIC; picWant.add(id); picT ||= setTimeout(picSign, 30); return p?.u || EMPTYPIC; };
+async function shrink(file, max = 1400) {
+  if (!/^image\//.test(file.type)) fail('Odaberite sliku (JPG ili PNG).');
+  const b = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => fail('Ova slika se ne može otvoriti. Koristite JPG ili PNG.'));
+  const k = Math.min(1, max / Math.max(b.width, b.height)), c = document.createElement('canvas');
+  c.width = Math.round(b.width * k); c.height = Math.round(b.height * k);
+  c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', .84));
+}
+const canUpload = () => true;
+const upload = async (file, max) => (await putImage(await shrink(file, max))).id;
