@@ -46,8 +46,9 @@ async function register(req: Request, b: any) {
   if (!free) return bad("Trenutačno je previše registracija na čekanju. Pokušajte kasnije.", 429);
   const p: Record<string, unknown> = { role, name, email, city: s(b.city, 80), consents: {}, ...(g ? { verified: g.mail } : {}) };
   for (const k of ["employers", "ai", "mentor", "alumni", "events", "gps", "photos", "farm"]) (p.consents as any)[k] = b.consents?.[k] === true;
-  if (role === "admin") p.code = s(b.code, 60);
+  if (role === "admin" || role === "employer") p.code = s(b.code, 60);
   if (role === "employer") {
+    if (!p.code) return bad("Upišite kod koji ste dobili od administratora.");
     const c = b.company ?? {}, web = s(c.web, 200);
     if (!s(c.name)) return bad("Upišite naziv tvrtke.");
     p.company = { name: s(c.name), industry: s(c.industry), city: s(b.city, 80), web: /^https:\/\//.test(web) ? web : "", evp: "", about: "", benefits: "" };

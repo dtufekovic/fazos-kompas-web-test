@@ -131,8 +131,8 @@ const avatar = (u, cls = '') => u?.photo
   ? h`<img class="av ${cls}" src="${picUrl(u.photo)}" alt="${u.name || ''}">`
   : h`<span class="av ${cls}" style="--h:${hue(u?.name || '?')}" aria-hidden="true">${initials(u?.name)}</span>`;
 const chip = (t, c = '') => h`<span class="chip ${c}">${t}</span>`;
-const btn = (act, label, { cls = '', icon = '', data = {}, dis = false, type = 'button' } = {}) =>
-  h`<button type="${type}" class="btn ${cls}" ${raw(act ? `data-act="${esc(act)}"` : '')} ${raw(Object.entries(data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' '))} ${raw(dis ? 'disabled' : '')}>${icon && ico(icon)}${label}</button>`;
+const btn = (act, label, { cls = '', icon = '', data = {}, dis = false, type = 'button', label: al = icon === 'trash' ? 'Obriši' : '' } = {}) =>
+  h`<button type="${type}" class="btn ${cls}" ${raw(!label && al ? `aria-label="${esc(al)}"` : '')} ${raw(act ? `data-act="${esc(act)}"` : '')} ${raw(Object.entries(data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' '))} ${raw(dis ? 'disabled' : '')}>${icon && ico(icon)}${label}</button>`;
 const field = (id, label, val = '', o = {}) => {
   const a = `id="${esc(id)}" name="${esc(o.name || id)}" ${o.req ? 'required' : ''} ${o.ph ? `placeholder="${esc(o.ph)}"` : ''} ${o.change ? `data-change="${esc(o.change)}"` : ''} ${o.attr || ''}`;
   const inner = o.opts ? raw(`<select ${a}>${o.opts.map(x => { const [v, l] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(v)}"${String(v) === String(val ?? '') ? ' selected' : ''}>${esc(l)}</option>`; }).join('')}</select>`)
