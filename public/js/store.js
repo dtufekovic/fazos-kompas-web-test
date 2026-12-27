@@ -170,7 +170,7 @@ const avgScore = o => { const v = CRITERIA.map(([k]) => o?.[k]).filter(Boolean);
 const factsOf = u => {
   if (u._s) return { hrs: Number(u._s.int?.ok) || 0, total: Number(u._s.int?.total) || 0, place: u._s.int?.place || '', iv: Number(u._s.iv) || 0, pass: u._s.pass, apps: u._s.apps, rec: u._s.rec };
   const x = internOf(u.id);
-  return { hrs: x ? hoursOf(x, true) : 0, total: x ? x.total || 120 : 0, place: x?.place || '', iv: Math.max(0, ...all('aiinterviews', a => a.userId === u.id && a.result).map(a => Number(a.result.score) || 0)), pass: all('passport', p => p.userId === u.id && p.ok).length, apps: all('applications', a => a.userId === u.id).length, rec: all('recs', r => r.to === u.id && r.status === 'approved').length };
+  return { hrs: x ? hoursOf(x, true) : 0, total: x ? x.total || 120 : 0, place: x?.place || '', iv: Math.max(0, ...all('aiinterviews', a => a.userId === u.id && a.result).map(a => Number(a.result.score) || 0)), pass: all('passport', p => p.userId === u.id && p.ok).length, apps: all('applications', a => a.userId === u.id).length, rec: all('recs', r => r.to === u.id && r.status === 'approved' && r.kind !== 'u').length };
 };
 function readiness(u) {
   const f = factsOf(u), hrs = f.total ? Math.min(1, f.hrs / f.total) : 0, best = f.iv, pass = f.pass, apps = f.apps, rec = f.rec;

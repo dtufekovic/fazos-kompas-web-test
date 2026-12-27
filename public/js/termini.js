@@ -164,7 +164,7 @@ ACT.stOpen = d => openModal(() => {
 }, { wide: true });
 function schedView(l, act) {
   const g = new Map(); for (const x of [...l].sort((a, b) => (a.start || '9').localeCompare(b.start || '9') || (a.loc || '').localeCompare(b.loc || '', 'hr') || pName(a).localeCompare(pName(b), 'hr'))) { const k = [x.start, x.end, x.visits, x.loc].join('|'); g.has(k) ? g.get(k).push(x) : g.set(k, [x]); }
-  return [...g].map(([k, a]) => h`<details class="grp" data-key="sg-${a[0].place}-${k}" ${raw(g.size < 5 ? 'open' : '')}><summary><span><b>${a[0].loc || a[0].place}</b><small>${[a[0].visits, term(a[0])].filter(Boolean).join(', ') || 'termin nije upisan'}</small></span>${chip(plural(a.length, 'student', 'studenta', 'studenata'), 'soft')}</summary><div class="rows">${a.map(x => h`<button type="button" class="row" data-key="s-${x.id}" data-act="${act}" data-id="${x.id}"><span><b>${pName(x)}</b><small>${whoT(x)}</small>${dayWarn(x) && h`<small class="bad">${dayWarn(x)}</small>`}</span>${dolChip(x)}</button>`)}</div></details>`);
+  return [...g].map(([k, a]) => h`<details class="grp" data-key="sg-${a[0].place}-${k}" ${raw(g.size < 5 ? 'open' : '')}><summary><span><b>${a[0].loc || a[0].place}</b><small>${[a[0].visits, term(a[0])].filter(Boolean).join(', ') || 'termin nije upisan'}</small></span>${chip(plural(a.length, 'student', 'studenta', 'studenata'), 'soft')}</summary><div class="rows">${a.map(x => h`<button type="button" class="row" data-key="s-${x.id}" data-act="${act}" data-id="${x.id}"><span><b>${pName(x)}</b><small>${whoT(x)}</small>${act !== 'stuOpen' && dayWarn(x) && h`<small class="bad">${dayWarn(x)}</small>`}</span>${dolChip(x)}</button>`)}</div></details>`);
 }
 function schedAdmin() {
   const f = S.ui.sF || '', es = [...new Set([...parts(), ...placed().map(x => x.place)])].filter(e => (!f || e === f) && placed(e).length), all0 = placed(f), ok = all0.filter(x => dolOf(x).ok);
@@ -202,7 +202,7 @@ function termPick(x) {
 ACT.prLoc = (d, el) => { S.ui.prL = toChoice(el.value)?.l || ''; draw(); };
 ACT.prProg = (d, el) => { S.ui[el.name === 'mode' ? 'prN' : 'prP'] = el.value; draw(); };
 function dolStudent(x) { const d = dolOf(x), n = dolN(x), ds = [...new Set([...datesOf(x), ...Object.keys(d.days)])].sort(); return ds.length > 0 && h`<details class="grp" data-key="ds"><summary><span><b>Dani dolaska</b><small>${n ? `poslodavac je potvrdio ${n} od ${x.days || 12}` : 'poslodavac još nije upisao dolaske'}</small></span>${d.ok && chip('Praksa potvrđena')}</summary><div class="dds pad">${ds.map(k => { const v = d.days[k]; return h`<span class="dd ${v === 1 ? 'y' : v === 0 ? 'n' : ''}"><span>${fmtWd(k)}</span>${v === 1 ? ico('check') : v === 0 ? ico('x') : h`<i></i>`}</span>`; })}</div>${d.note && h`<p class="pad muted">${d.note}</p>`}</details>`; }
-const dolMentor = i => { const d = one('dolasci', i?.praksaId); return d ? h`<p class="muted">Poslodavac je potvrdio ${Object.values(d.days || {}).filter(v => v === 1).length} dana${d.ok ? ' i cijelu praksu' : ''}.</p>` : ''; };
+const dolMentor = i => { const d = one('dolasci', i?.praksaId); return d ? h`<p class="muted">Poslodavac je potvrdio ${plural(Object.values(d.days || {}).filter(v => v === 1).length, 'dan', 'dana', 'dana')}${d.ok ? ' i cijelu praksu' : ''}.</p>` : ''; };
 
 /* ---------- link za prijavu: /praksa ili /praksa/zito ---------- */
 const plink = () => { const p = mem.get('pl', null); return p && now() - p.at < 864e5 ? p : null; };

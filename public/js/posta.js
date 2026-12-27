@@ -7,14 +7,15 @@ const WTXT = {
   student: `Račun na ime {ime} je odobren. Od danas su vam stručna praksa, životopis i prilike za posao na jednom mjestu.\n\n{praksa}\n\nZa dobar početak:\n1. U Stručnoj praksi pogledajte prijavu i raspored.\n2. U Moj CV popunite životopis i preuzmite ga u PDF-u ili Wordu.\n3. U Kako biti konkurentniji provjerite što traže poslodavci.\n\nKarijera ne počinje diplomom, nego prvim korakom. Veselimo se vašem.\n\n${WEND}`,
   alumni: `Račun na ime {ime} je odobren. Drago nam je što ste i nakon studija dio naše zajednice.\n\nZa dobar početak:\n1. U Moj profil označite završeno obrazovanje i kakav posao tražite.\n2. U Preporučenim poslovima pogledajte oglase koji odgovaraju vašem iskustvu.\n3. U Alumni Connectu javite se kolegama ili ponudite mentorstvo studentima.\n\nVaše iskustvo nekome može biti putokaz. Hvala vam što ste s nama.\n\n${WEND}`,
   employer: `Račun na ime {ime} ({tvrtka}) je odobren. Hvala vam što našim studentima otvarate vrata svoje tvrtke.\n\nZa dobar početak:\n1. U Profilu tvrtke dodajte logotip i nekoliko rečenica o sebi.\n2. U Oglasima objavite praksu ili posao.\n3. U Talent Radaru pogledajte kandidate koji su dali privolu.\n\nVjerujemo da ćete među njima pronaći ljude s kojima ćete rasti.\n\n${WEND}`,
-  mentor: `Račun na ime {ime} je odobren. Hvala vam što svoje znanje dijelite sa studentima.\n\nZa dobar početak:\n1. U Dnevnicima studenata pregledajte zapise i odobrite sate.\n2. U Praksama i mentorstvima odgovorite na zahtjeve i napišite preporuku.\n\nJedan dobar savjet student pamti cijeli radni vijek.\n\n${WEND}`,
+  mentor: `Račun na ime {ime} je odobren. Hvala vam što svoje znanje dijelite sa studentima.\n\nZa dobar početak:\n1. U Studentima na praksi vidite sve svoje studente, mjesta i termine.\n2. U Dnevnicima studenata pregledajte zapise i odobrite sate.\n3. U Praksama i mentorstvima odgovorite na zahtjeve i napišite preporuku.\n\nJedan dobar savjet student pamti cijeli radni vijek.\n\n${WEND}`,
   advisor: `Račun na ime {ime} je odobren.\n\nZa dobar početak:\n1. U Intervencijama pogledajte kojim studentima treba podrška.\n2. U Analitici pratite kako napreduju.\n\nHvala vam što pomažete studentima da na vrijeme pronađu svoj smjer.\n\n${WEND}`,
+  dean: `Račun na ime {ime} je odobren. Imate uvid u sve studente na stručnoj praksi i njihove dnevnike.\n\nZa dobar početak:\n1. Na početnoj stranici vidite što čeka mentore dulje od 7 dana.\n2. U Studentima na praksi pronađite studenta po imenu, smjeru ili mjestu.\n3. U Dnevnicima studenata otvorite zapise i ocjene.\n\n${WEND}`,
   admin: `Račun na ime {ime} je odobren. Sada možete odobravati registracije, uređivati stručnu praksu i pratiti cijeli sustav.\n\n${WEND}`
 };
 const welTpl = r => { const x = one('settings', 'posta')?.[r] || {}; return { subj: x.subj || WSUBJ, title: x.title || WTITLE, text: x.text || WTXT[r] }; };
 /* poruka za jednu osobu; odlomak s praznim podatkom o praksi ispada */
 function welOf(u) {
-  const t = welTpl(u.role), p = all('praksa', x => x.userId === u.id && x.place && x.status !== 'sent')[0], v = { ime: u.name, tvrtka: empName(u.employerId) || 'poslodavac', praksa: p ? `Vaša stručna praksa: ${[p.place, p.loc].filter(Boolean).join(', ')}${p.start ? `, od ${fmtDay(p.start)}` : '.'}` : '' };
+  const t = welTpl(u.dean ? 'dean' : u.role), p = all('praksa', x => x.userId === u.id && x.place && x.status !== 'sent')[0], v = { ime: u.name, tvrtka: empName(u.employerId) || 'poslodavac', praksa: p ? `Vaša stručna praksa: ${[p.place, p.loc].filter(Boolean).join(', ')}${p.start ? `, od ${fmtDay(p.start)}` : '.'}` : '' };
   const f = s => s.replace(/\{(ime|tvrtka|praksa)\}/g, (_, k) => v[k]); return { subj: f(t.subj), title: f(t.title), text: f(t.text).split(/\n{2,}/).map(x => x.trim()).filter(Boolean).join('\n\n') };
 }
 const welUrl = () => location.origin.startsWith('http') ? location.origin : '';
@@ -32,7 +33,7 @@ async function welDone(ids) {
 }
 const welList = () => {
   const a = welWait(); if (!a.length) return ''; const on = S.cap.mail;
-  return card(`Pošaljite dobrodošlicu (${a.length})`, h`<div class="rows">${a.slice(0, 30).map(u => h`<div class="row" data-key="wl-${u.id}">${avatar(u)}<span><b>${u.name}</b><small>${ROLES[u.role].l} · ${u.email}</small></span>${on ? btn('welOne', 'Pošalji', { icon: 'send', cls: 'sm', data: { id: u.id } }) : h`<a class="btn sm" href="${welTo(u.email, welOf(u))}" data-act="welMark" data-id="${u.id}">${ico('send')}Pošalji</a>`}</div>`)}</div>`,
+  return card(`Pošaljite dobrodošlicu (${a.length})`, h`<div class="rows">${a.slice(0, 30).map(u => h`<div class="row" data-key="wl-${u.id}">${avatar(u)}<span><b>${u.name}</b><small>${roleL(u)} · ${u.email}</small></span>${on ? btn('welOne', 'Pošalji', { icon: 'send', cls: 'sm', data: { id: u.id } }) : h`<a class="btn sm" href="${welTo(u.email, welOf(u))}" data-act="welMark" data-id="${u.id}">${ico('send')}Pošalji</a>`}</div>`)}</div>`,
     { side: a.length > 1 && (on ? btn('welAll', 'Pošalji svima', { cls: 'sm pri' }) : btn('welMany', 'Svima odjednom', { cls: 'sm' })) });
 };
 ACT.welOne = async d => { const e = await welSend(one('users', d.id)); toast(e || 'Dobrodošlica je poslana.', e ? 'err' : 'ok'); };
@@ -55,6 +56,6 @@ const postaView = () => {
     ${card('Kako izgleda', h`<div class="pad"><div class="wmail"><header><img src="data/icon-192.png" width="34" height="34" alt="">FAZOS KOMPAS</header><div><h4>${m.title}</h4>${m.text.split('\n\n').map(p => h`<p>${p.split('\n').map((l, i) => i ? h`<br>${l}` : l)}</p>`)}<span class="btn pri">Otvori FAZOS KOMPAS</span></div></div></div>`)}</div>`;
 };
 ACT.poR = (d, el) => { S.ui.poR = el.value; el._dirty = false; draw(); };
-FORM.posta = async (v, f) => { const x = { subj: v.subj, title: v.title, text: v.text, at: now() }; if (one('settings', 'posta')) await patch('settings', 'posta', { [v.role]: x }); else await put('settings', 'posta', { [v.role]: x }); clean(f); audit(`Promijenjen tekst dobrodošlice: ${ROLES[v.role].l}`, 'Uspješno'); toast('Tekst je spremljen.'); };
+FORM.posta = async (v, f) => { const x = { subj: v.subj, title: v.title, text: v.text, at: now() }; if (one('settings', 'posta')) await patch('settings', 'posta', { [v.role]: x }); else await put('settings', 'posta', { [v.role]: x }); clean(f); audit(`Promijenjen tekst dobrodošlice: ${roleL(v)}`, 'Uspješno'); toast('Tekst je spremljen.'); };
 ACT.poBack = async d => { const s = clone(one('settings', 'posta')); delete s[d.r]; await put('settings', 'posta', strip(s)); toast('Vraćen je izvorni tekst.'); };
 ACT.welTest = async () => { const u = me(), m = welOf({ ...u, role: S.ui.poR || 'student' }); await api('mail', { target: u.id, subject: `Proba: ${m.subj}`, title: m.title, text: m.text }); toast(`Probna poruka je poslana na ${u.email}.`); };

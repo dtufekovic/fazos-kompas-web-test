@@ -167,7 +167,7 @@ async function readDoc(file) {
 
 /* ---------- kalendar i kontakt ---------- */
 const ics = (id, title, day, time, min, place, desc) => { const e = s => String(s || '').replace(/([\\,;])/g, '\\$1').replace(/\n/g, '\\n'), st = new Date(`${day}T${time || '09:00'}`), f = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`; return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FAZOS KOMPAS//HR', 'BEGIN:VEVENT', `UID:${id}@kompas`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(st)}`, `DTEND:${f(new Date(+st + min * 60000))}`, `SUMMARY:${e(title)}`, `LOCATION:${e(place)}`, `DESCRIPTION:${e(desc)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'); };
-const vcard = u => { const p = u.name.split(' '), l = p.pop(); return ['BEGIN:VCARD', 'VERSION:3.0', `N:${l};${p.join(' ')}`, `FN:${u.name}`, `TITLE:${u.program ? 'FAZOS · ' + u.program : ROLES[u.role].l}`, u.email && `EMAIL:${u.email}`, u.phone && `TEL:${u.phone.replace(/\s/g, '')}`, u.city && `ADR:;;;${u.city};;;`, 'END:VCARD'].filter(Boolean).join('\n'); };
+const vcard = u => { const p = u.name.split(' '), l = p.pop(); return ['BEGIN:VCARD', 'VERSION:3.0', `N:${l};${p.join(' ')}`, `FN:${u.name}`, `TITLE:${u.program ? 'FAZOS · ' + u.program : roleL(u)}`, u.email && `EMAIL:${u.email}`, u.phone && `TEL:${u.phone.replace(/\s/g, '')}`, u.city && `ADR:;;;${u.city};;;`, 'END:VCARD'].filter(Boolean).join('\n'); };
 
 /* ---------- QR kod (byte način, razina ispravka M) ---------- */
 function qr(text) {

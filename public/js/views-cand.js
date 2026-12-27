@@ -19,7 +19,7 @@ function candHome() {
       <div class="stack">${card('Stručna praksa', h`<div class="pad stack"><p>${myPrk() ? `Vaša prijava: ${PST[myPrk().status].toLowerCase()}.` : alum ? 'Pregledajte otvorene prilike i dopunite Career Passport.' : 'Prijavite stručnu praksu preko fakulteta.'}</p>${btn('go', alum ? 'Career Passport' : 'Otvori stručnu praksu', { icon: alum ? 'badge' : 'cap', cls: 'left', data: { to: alum ? 'passport' : 'praksa' } })}</div>`)}${card('Pitajte Career Coacha', h`<div class="pad stack">${['Kako poboljšati moj životopis?', 'Koja prilika mi najviše odgovara?', 'Kako se pripremiti za razgovor?'].map(q => btn('homeAsk', q, { icon: 'spark', cls: 'left', data: { q } }))}</div>`)}</div></div>
     <div class="sech"><div><span class="eyebrow">Prilike za vas</span><h2 class="sec">Preporučeno prema vašem profilu</h2></div>${btn('go', 'Pregledaj sve', { cls: 'ghost', data: { to: 'poslovi' } })}</div><div class="cards">${jobs.map(jobCard)}</div>${!jobs.length && empty('briefcase', 'Nema otvorenih oglasa', 'Kad poslodavci objave priliku, pojavit će se ovdje.')}`;
 }
-V.ploca = () => h`${welCard()}${ankHome()}${({ student: candHome, alumni: candHome, employer: empHome, mentor: mentorHome, admin: adminHome, advisor: advisorHome })[role()]()}`;
+V.ploca = () => h`${welCard()}${chkHome()}${ankHome()}${({ student: candHome, alumni: candHome, employer: empHome, mentor: me().dean ? deanHome : mentorHome, admin: adminHome, advisor: advisorHome })[role()]()}`;
 ACT.homeAsk = async d => { S.ui.aiTab = 'coach'; go('ai'); await askCoach(d.q); };
 const scoreRows = r => h`<div class="rows">${r.parts.map(p => h`<div class="row"><span><b>${p.l}</b>${bar(p.v / p.m * 100)}</span><b class="tm">${p.v} / ${p.m}</b></div>`)}</div>`;
 ACT.scoreInfo = () => openModal(() => { const r = readiness(me()); return { title: `Career Readiness Score: ${r.total}`, body: h`<p class="lead">Bodovi se računaju iz stvarnih podataka u aplikaciji i mijenjaju se čim nešto dodate.</p>${scoreRows(r)}` }; });
@@ -41,8 +41,12 @@ FORM.profile = async (v, f) => {
   clean(f); toast('Profil je spremljen.');
 };
 FORM.work = async (v, f) => { await patch('users', S.uid, { degree: v.degree, seek: SEEK.filter((_, i) => v['seek' + i]), load: v.load, from: v.from }); clean(f); toast('Spremljeno. Poslodavci vas sada mogu naći po ovim podacima.'); };
-ACT.photo = async (d, el) => { if (!el.files[0]) return; await patch('users', S.uid, { photo: await upload(el.files[0], 700) }); toast('Fotografija je spremljena.'); };
-ACT.photoDel = () => patch('users', S.uid, { photo: '' });
+/* svatko mijenja svoju fotografiju, a administrator svačiju */
+const photoWho = d => d.id && role() === 'admin' ? d.id : S.uid, photoTell = id => id !== S.uid && (notify(id, 'Administrator je promijenio vašu profilnu fotografiju', 'ploca'), audit(`Promijenjena fotografija: ${nameOf(id)}`, 'Uspješno'));
+ACT.photo = async (d, el) => { if (!el.files[0]) return; const id = photoWho(d); await patch('users', id, { photo: await upload(el.files[0], 700) }); photoTell(id); toast('Fotografija je spremljena.'); };
+ACT.photoDel = async d => { const id = photoWho(d); await patch('users', id, { photo: '' }); photoTell(id); toast('Fotografija je uklonjena.'); };
+const photoBtns = u => h`<div class="acts"><label class="btn sm">${ico('camera')}${u.photo ? 'Promijeni fotografiju' : 'Dodaj fotografiju'}<input type="file" accept="image/*" data-change="photo" data-id="${u.id}" hidden></label>${u.photo && btn('photoDel', 'Ukloni', { cls: 'sm', data: { id: u.id } })}</div>`;
+ACT.userPhoto = d => openModal(() => { const u = one('users', d.id); return u && { title: `Fotografija: ${u.name}`, body: h`<div class="who">${avatar(u, 'xl')}<div>${photoBtns(u)}<p class="muted">Osoba će dobiti obavijest i može je promijeniti u izborniku Račun.</p></div></div>` }; });
 
 /* ---------- životopis ---------- */
 V.cv = () => {
@@ -132,7 +136,7 @@ async function setStatus(a, s) {
   const j = one('jobs', a.jobId), e = one('employers', a.employerId), u = one('users', a.userId);
   if (s === 6 && u) {
     if (j?.type === 'Praksa' && !all('internships', i => i.userId === u.id && i.status === 'active').length) await add('internships', { userId: u.id, employerId: e.id, place: e.name, city: j.city, mentorId: all('users', x => x.role === 'mentor' && act(x))[0]?.id || '', start: isoDay(), total: 120, status: 'active', at: now() });
-    if (!all('outcomes', o => o.appId === a.id).length) await add('outcomes', { appId: a.id, userId: u.id, name: u.name, kind: ROLES[u.role].l, status: j?.type === 'Praksa' ? 'Praksa' : 'Zaposlenje', program: u.program, gen: u.year, employer: e.name, position: j?.title || '', city: j?.city || '', county: j?.county || '', start: isoDay(), contract: j?.type || '', at: now() });
+    if (!all('outcomes', o => o.appId === a.id).length) await add('outcomes', { appId: a.id, userId: u.id, name: u.name, kind: roleL(u), status: j?.type === 'Praksa' ? 'Praksa' : 'Zaposlenje', program: u.program, gen: u.year, employer: e.name, position: j?.title || '', city: j?.city || '', county: j?.county || '', start: isoDay(), contract: j?.type || '', at: now() });
   }
 }
 
@@ -239,7 +243,7 @@ const PTYPES = ['Radionica', 'Praksa', 'Projekt', 'Volontiranje', 'Certifikat', 
 V.passport = () => {
   const u = me(), a = all('passport', p => p.userId === u.id).sort(by('date', -1)), xp = xpOf(u), sh = all('shares', s => s.userId === u.id && s.on);
   return h`${hero('Career Passport', 'Potvrđene aktivnosti, iskustva i postignuća koja pokazuju više od ocjena.', h`<div class="acts">${btn('sharePass', 'Podijeli s poslodavcem', { icon: 'send', cls: 'glass' })}${btn('passPdf', 'Preuzmi PDF', { icon: 'download', cls: 'lime' })}</div>`, 'Digitalni trag razvoja')}<div class="stats">${stat('star', 'Iskustvo', `${xp} XP`, levelOf(xp))}${stat('badge', 'Potvrđene aktivnosti', a.filter(p => p.ok).length, `${a.filter(p => !p.ok).length} čeka potvrdu`)}${stat('link', 'Podijeljeno s', plural(sh.length, 'tvrtkom', 'tvrtke', 'tvrtki'), sh.map(s => empName(s.employerId)).join(', ') || 'Nikome')}${stat('robot', 'Najbolja simulacija', factsOf(u).iv ? `${factsOf(u).iv} / 100` : '–', plural(all('aiinterviews', i => i.userId === u.id && i.result).length, 'odrađena vježba', 'odrađene vježbe', 'odrađenih vježbi'), 'ai')}</div>
-    <div class="two w"><div class="stack">${card('Vaš razvoj kroz iskustva', a.length ? h`<ol class="tl">${a.map(p => h`<li data-key="${p.id}"><small>${p.type} · ${fmtDay(p.date)}</small><b>${p.title}</b><p>${p.desc}</p><div class="acts">${p.ok ? chip(`✓ Potvrđuje: ${p.by || 'FAZOS'}`) : chip('Čeka potvrdu', 'warn')}${!p.ok && btn('passDel', 'Obriši', { cls: 'sm ghost', data: { id: p.id } })}</div></li>`)}</ol>` : empty('badge', 'Passport je prazan', 'Dodajte prvu aktivnost, a Ured za karijere će je potvrditi.'))}</div>
+    <div class="two w"><div class="stack">${card('Vaš razvoj kroz iskustva', a.length ? h`<ol class="tl">${a.map(p => h`<li data-key="${p.id}"><small>${p.type} · ${fmtDay(p.date)}</small><b>${p.title}</b><p>${p.desc}</p><div class="acts">${p.ok ? chip(`✓ Potvrđuje: ${p.by || 'FAZOS'}`) : chip('Čeka potvrdu', 'warn')}${!p.ok && btn('passDel', 'Obriši', { cls: 'sm ghost', data: { id: p.id } })}</div></li>`)}</ol>` : empty('badge', 'Passport je prazan', 'Dodajte prvu aktivnost, a Ured će je potvrditi.'))}</div>
     <div class="stack">${recMine()}${card('QR vizitka', h`<div class="pad ctr">${qrSvg(vcard(u), 210)}<p>Skeniranjem kamere sprema se vaš kontakt: ime, e-mail, telefon i mjesto. Životopis nije dio koda.</p>${btn('vcCopy', 'Kopiraj kontakt', { icon: 'copy' })}</div>`)}${card('Dodaj aktivnost', h`<form data-form="passAdd" class="pad stack">${field('paT', 'Vrsta', '', { name: 'type', opts: PTYPES })}${field('paN', 'Naziv', '', { name: 'title', req: 1 })}${field('paD', 'Datum', isoDay(), { name: 'date', type: 'date', req: 1 })}${field('paX', 'Opis', '', { name: 'desc', area: 3 })}${btn('', 'Pošalji na potvrdu', { cls: 'pri', type: 'submit' })}</form>`)}</div></div>`;
 };
 FORM.passAdd = async (v, f) => { await add('passport', { ...v, userId: S.uid, ok: false, at: now() }); notifyRole('admin', `Aktivnost čeka potvrdu: ${v.title} (${me().name})`, 'sustav'); f.reset(); clean(f); toast('Aktivnost je poslana na potvrdu.'); };

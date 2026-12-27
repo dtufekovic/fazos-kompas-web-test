@@ -352,3 +352,5 @@ i.o1{--k:var(--o1);color:#17251d}i.o2{--k:var(--o2);color:light-dark(#17251d,#ff
 /* preporuke */
 .rq{margin:0;padding:16px 18px;border-radius:16px;background:var(--soft);color:light-dark(#0a4a2c,#d8efc4)}.rq blockquote{margin:0;font-size:16.5px;line-height:1.5}.rq blockquote p+p{margin-top:8px}.rq figcaption{display:flex;align-items:center;gap:10px;margin-top:12px}.rq figcaption .i{flex:none}.rq figcaption small{display:block;color:inherit;opacity:.85}.rq .tg{margin-top:10px;padding-top:8px;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent)}.rq .tg small{color:inherit;opacity:.85}.rq+.rq,.sb>.rq+*,.sb>.note+form{margin-top:12px}
 .chip.rec{display:inline-flex;align-items:center;gap:5px}.chip.rec .i,.recs .i{width:15px;height:15px;flex:none}.recs{display:flex!important;align-items:center;gap:4px;font-weight:650}
+.rq.chk>div+div{margin-top:12px}.rq.chk>div>small{display:block;opacity:.85;margin-bottom:2px}.rq.chk p+p{margin-top:8px}.sb>.rq+h4,.sb>.note+h4{margin-top:18px}
+.sb>.lead+.note{margin-top:12px}.who+.acts{margin:12px 0}

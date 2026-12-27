@@ -99,7 +99,7 @@ const pSel = () => S.ui.ps ||= {};
 const pPicked = () => all('praksa', x => pSel()[x.id]).sort((a, b) => pName(a).localeCompare(pName(b), 'hr'));
 function prkAdmin() {
   const f = pF(), a = pRows(), t = all('praksa', x => tOf(x) === curT()), n = s => t.filter(x => x.status === s).length, sel = pPicked(), tab = S.ui.pt || 'popis';
-  const top = h`<div class="tabsx" role="tablist">${[['termini', 'Termini i link'], ['popis', 'Prijave'], ['odabir', 'Odabir'], ['mjesta', 'Raspored i dolasci'], ['ankete', 'Ankete'], ['ishodi', 'Mentori i ishodi'], ['preporuke', `Preporuke${(k => k ? ` (${k})` : '')(recAsks().length + all('recs', r => r.status === 'pending').length)}`], ['postavke', 'Postavke i uputnica']].map(([k, l]) => h`<button type="button" role="tab" aria-selected="${tab === k ? 'true' : 'false'}" data-act="pt" data-t="${k}">${l}</button>`)}</div>`;
+  const top = h`<div class="tabsx" role="tablist">${[['termini', 'Termini i link'], ['popis', 'Prijave'], ['odabir', 'Odabir'], ['mjesta', 'Raspored i dolasci'], ['ankete', 'Ankete'], ['ishodi', 'Mentori i ishodi'], ['preporuke', `Preporuke${(k => k ? ` (${k})` : '')(recAsks().filter(recReady).length + all('recs', r => r.status === 'pending').length)}`], ['postavke', 'Postavke i uputnica']].map(([k, l]) => h`<button type="button" role="tab" aria-selected="${tab === k ? 'true' : 'false'}" data-act="pt" data-t="${k}">${l}</button>`)}</div>`;
   if (tab === 'mjesta') return h`${top}${termSel()}${schedAdmin()}`;
   if (tab === 'ankete') return h`${top}${!S.ui.evS && termSel()}${ankAdmin()}`;
   if (tab === 'termini') return h`${top}${terminiAdmin()}`;

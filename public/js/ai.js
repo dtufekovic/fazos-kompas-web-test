@@ -13,7 +13,7 @@ const aiJson = async input => { aiCheck(); return S.cap.sample.json(input, { cac
 function candInfo(u) {
   const cv = clone(cvOf(u)), r = readiness(u);
   if (cv.personal) cv.personal = { grad: cv.personal.city };
-  return JSON.stringify({ ime: u.name.split(' ')[0], uloga: ROLES[u.role].l, smjer: u.program, godina: u.year, zavrseno: DEGL[degOf(u)] || 'studij u tijeku', trazi: u.seek, radno_vrijeme: u.load, pocetak: startOf(u), mjesto: u.city, interesi: u.interests, sazetak: u.summary, zivotopis: cv, spremnost: { ukupno: r.total, dijelovi: r.parts.map(p => `${p.l} ${p.v}/${p.m}`) }, cv_nedostaje: cvMissing(u) }).slice(0, 14000);
+  return JSON.stringify({ ime: u.name.split(' ')[0], uloga: roleL(u), smjer: u.program, godina: u.year, zavrseno: DEGL[degOf(u)] || 'studij u tijeku', trazi: u.seek, radno_vrijeme: u.load, pocetak: startOf(u), mjesto: u.city, interesi: u.interests, sazetak: u.summary, zivotopis: cv, spremnost: { ukupno: r.total, dijelovi: r.parts.map(p => `${p.l} ${p.v}/${p.m}`) }, cv_nedostaje: cvMissing(u) }).slice(0, 14000);
 }
 const jobInfo = j => JSON.stringify({ naziv: j.title, vrsta: j.type, tvrtka: empName(j.employerId), mjesto: j.city, nacin: j.mode, obrazovanje: JLEVL[j.level], vjestine: j.skills, opis: j.desc });
 const jobsInfo = u => openJobs().map(j => ({ j, m: match(u, j) })).sort((a, b) => b.m.score - a.m.score).slice(0, 8).map(({ j, m }) => `${j.title} (${empName(j.employerId)}, ${j.city}, ${j.type}) – podudarnost ${m.score}%, nedostaje: ${m.miss.join(', ') || 'ništa'}`).join('\n');
