@@ -126,7 +126,7 @@ main{padding:22px 28px 60px}.view{max-width:1200px;margin:auto;display:grid;grid
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
 .jc{display:flex;flex-direction:column}.jc .pad{flex:1}.jc h3,.jobrow h3{font-size:18px;margin-bottom:3px}.jt{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}.jc footer .btn{flex:1}.jobrow footer{justify-content:flex-end}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;padding:16px 18px;align-items:end}.filters .srch{grid-column:1/-1}
-.tabsx{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}.tabsx button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:650;font-size:15px;white-space:nowrap;flex:none}.tabsx [aria-selected=true]{background:var(--btn);color:var(--btni);border-color:var(--btn)}
+.tabsx{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}.tabsx button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:650;font-size:15px;white-space:nowrap;flex:none}.tabsx [aria-selected=true],.tabsx [aria-pressed=true]{background:var(--btn);color:var(--btni);border-color:var(--btn)}
 
 /* prozor i obavijesti */
 #modal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:20px}.shade{position:absolute;inset:0;background:#04150ca6}
@@ -342,3 +342,5 @@ i.o1{--k:var(--o1);color:#17251d}i.o2{--k:var(--o2);color:light-dark(#17251d,#ff
 @media(max-width:860px){.gts{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.gts.pad .gt{gap:11px}.gg{width:66px;height:66px}.gg b{font-size:17px}.gt>div b{font-size:14px}.gt>div small{font-size:12.5px}.ah2 .hs.gts{flex-basis:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.ah2 .gt{gap:8px}.ah2 .gg{width:76px;height:76px}.ah2 .gg b{font-size:19px}.huge>b{font-size:64px}.evg,.pks{grid-template-columns:minmax(0,1fr);gap:12px}.rz{grid-template-columns:minmax(0,1fr)}.cg.ds .cgc:nth-of-type(even)>span{display:none}.cg.ds .cgc.on>span{display:block}.cg.ds .cgc:has(+.on)>span,.cg.ds .cgc.on+.cgc>span{display:none}.rkr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 28px;gap:10px}.pk1{padding:16px 18px;gap:16px}}
 @media print{#tip{display:none}}
 @media(forced-colors:active){.lk i,.ptb i,.rkb i,.cgc i,.lgd i{border:1px solid CanvasText;forced-color-adjust:none}}
+/* uvoz iz Excela */
+.impgo{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:3}.impgo .btn{box-shadow:0 6px 22px rgb(0 0 0/.16)}.impgo .btn:disabled{box-shadow:none}@media(max-width:860px){.impgo{bottom:calc(84px + env(safe-area-inset-bottom))}.impgo .btn{flex:1}}

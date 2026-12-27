@@ -56,6 +56,14 @@ class ServerDB {
   set(c, id, d) { return this.send('set', c, id, d, d); }
   update(c, id, d) { const o = clone(D[c].get(id) || {}); const mg = (a, b) => { for (const k in b) if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) mg(a[k], b[k]); else a[k] = b[k]; }; mg(o, clone(d)); return this.send('update', c, id, d, o); }
   del(c, id) { return this.send('del', c, id, undefined, null); }
+  /* više zapisa jednim zahtjevom (do 60): spreme se svi ili nijedan */
+  async bulk(ops) {
+    const ks = ops.map(o => o.c + '/' + o.i), mark = n => ks.forEach(k => { const v = (this.busy.get(k) || 0) + n; v > 0 ? this.busy.set(k, v) : this.busy.delete(k); }); mark(1);
+    const p = this.chain.then(() => this.rpc(ops)); this.chain = p.catch(() => { });
+    try { await p; } finally { mark(-1); }
+    const T = {}; for (const { op, c, i, d } of ops) { const m = T[c] ||= new Map(D[c]); if (op === 'del') m.delete(i); else m.set(i, { ...(op === 'update' ? m.get(i) || {} : {}), ...clone(d), id: i }); }
+    Object.assign(D, T); changed();
+  }
   async claim(c, id, d) { const r = await this.send('claim', c, id, d); await this.pull(); return r === true; }
   async pull(full) {
     if (!SES || this.pulling || S.gnew) return; this.pulling = true;
