@@ -95,7 +95,7 @@ const INTRO = {
   radar: () => ['FAZOS Talent Radar', 'Pronađite ljude koji već znaju vašu struku.', 'Prikazani su kandidati koji su dali privolu ili su vam se prijavili.'],
   pipeline: () => ['ATS Talent Pipeline', 'Od prijave do zaposlenja.', 'Osam faza selekcije, interne ocjene, bilješke i zakazivanje razgovora.'],
   oglasi: () => role() === 'admin' ? ['Oglasi', 'Prilike koje studenti vide.', 'Pregledajte, odobrite ili pauzirajte oglase poslodavaca.'] : ['Oglasi', 'Objavite priliku koja privlači prave ljude.', 'Posao, praksa, studentski posao, pripravništvo, stipendija ili projektni zadatak.'],
-  analitika: () => role() === 'employer' ? ['Analitika učinka', 'Od pregleda oglasa do zaposlenja.', 'Pokazatelji iz vaših oglasa i prijava.'] : ['Analitika fakulteta', 'Podaci koji usmjeravaju odluke.', 'Gdje rade studenti i alumni te koliko brzo nađu posao.'],
+  analitika: () => role() === 'employer' ? ['Analitika učinka', 'Od pregleda oglasa do zaposlenja.', 'Pokazatelji iz vaših oglasa i prijava.'] : ['Analitika fakulteta', 'Podaci koji usmjeravaju odluke.', role() === 'admin' ? 'Praksa, projekt i zapošljavanje na jednom mjestu.' : 'Gdje rade studenti i alumni te koliko brzo nađu posao.'],
   sustav: () => ['Fakultetsko upravljanje', 'Jedinstveni pregled ekosustava zapošljivosti.', 'Registracije, poslodavci, prijave, događaji i sigurnosna kopija.'],
   intervencije: () => ['Karijerne intervencije', 'Usmjerite podršku tamo gdje najviše vrijedi.', 'Prioriteti prate spremnost, dovršenost profila i aktivnosti.']
 };
