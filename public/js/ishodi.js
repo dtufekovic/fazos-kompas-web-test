@@ -3,8 +3,9 @@
 
 const ishD = () => one('settings', 'ishodi') || {}, isho = () => ishD().s || {};
 const isDip = x => /^Diplomski/.test(x?.program || '') || /^2\./.test(x?.year || '');
-/* preddiplomski: I-I ili I-II prema prijavi; diplomski: II-I u zimskom, II-II u ljetnom semestru */
-const kIx = x => (isDip(x) ? isLj(x.term || prk().term) : /\(I-II\)/.test(x?.course || '')) ? 1 : 0, kNm = (dip, k) => `Stručna praksa ${dip ? 'II' : 'I'}-${k ? 'II' : 'I'}`;
+/* preddiplomski: I-I i I-II, diplomski: II-I i II-II; prvi je u zimskom, drugi u ljetnom semestru */
+const kIx = x => { const c = x?.course || '', d = isDip(x); return d ? /\(II-II?\)/.test(c) ? +/\(II-II\)/.test(c) : +isLj(x.term || prk().term) : +/\(I-II\)/.test(c); };
+const kolOf = x => KOLEGIJI[(isDip(x) ? 2 : 0) + (isLj(x.term || prk().term) ? 1 : 0)], kNm = (dip, k) => `Stručna praksa ${dip ? 'II' : 'I'}-${k ? 'II' : 'I'}`;
 const ishOf = x => isho()[x?.program]?.[kIx(x)], ishI = i => i?.prog ? isho()[i.prog]?.[i.kx || 0] : null;
 /* ime bez titula, da se prepozna i kad se redoslijed ili titula razlikuju */
 const bare = n => norm(String(n || '').split(',')[0]).split(/\s+/).filter(w => w && !w.endsWith('.')).sort().join(' ');

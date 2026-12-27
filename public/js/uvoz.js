@@ -91,10 +91,12 @@ function impRow(cells, map, hd, i) {
   const j = jd(s('jmbag')); r.jmbag = j.length === 10 ? j : j.length === 9 && g.jmbag.n ? '0' + j : s('jmbag');
   const ph = s('phone'); r.phone = g.phone?.n && /^\d{8,9}$/.test(ph) ? '0' + ph : g.phone?.n && /^385\d{8,9}$/.test(ph) ? '+' + ph : ph;
   const ml = mailsOf(s('email')); r.badM = !!s('email') && ml.length !== s('email').split(/[\s,;]+/).filter(Boolean).length; r.email = r.badM ? s('email') : ml.join(', '); if (r.badM) w.push(`E-mail nije ispravan: ${s('email')}`);
-  r.stay = s('stay'); r.home = s('home'); const c = norm(s('course')); r.course = c ? KOLEGIJI[/\bii\b|\b2\b/.test(c.replace(/i\s?-\s?ii/, 'ii')) ? 1 : 0] : '';
+  r.stay = s('stay'); r.home = s('home'); const c = norm(s('course')), cm = c.match(/\b(ii?)\s?-\s?(ii?)\b/);
   const y = norm(s('year')), pt = norm(s('program')); r.year = /3|pred|prije/.test(y) ? PGOD[0] : /2|dipl/.test(y) ? PGOD[1] : /pr(ed|ije)diplomsk/.test(pt) ? PGOD[0] : /diplomsk/.test(pt) ? PGOD[1] : '';
   const md = norm(s('mode')); r.mode = /izv/.test(md) ? PNACIN[1] : /red/.test(md) ? PNACIN[0] : ''; r.program = progOf(s('program'), r.year); if (s('program') && !r.program) { r.program = s('program'); w.push(`Smjer nije prepoznat: ${s('program')}`); }
   if (!r.year && r.program) r.year = /^Diplomski/.test(r.program) ? PGOD[1] : /^Preddipl/.test(r.program) ? PGOD[0] : '';
+  /* na diplomskom stari nazivi I-I i I-II ne govore o semestru, pa kolegij slijedi iz semestra */
+  const dp = isDip(r); r.course = !c ? '' : cm?.[1] === 'ii' ? KOLEGIJI[cm[2] === 'ii' ? 3 : 2] : dp ? '' : KOLEGIJI[cm ? +(cm[2] === 'ii') : +/\bii\b|\b2\b/.test(c)];
   if (s('place') || s('loc')) { const e = s('place') && (findEmp(s('place')) || (/\s[–-]\s/.test(s('place')) ? '' : tidy(s('place')))), p = e && s('loc') ? { e, l: findLocs(e, s('loc'))[0] } : e && !/\s[–-]\s/.test(s('place')) ? { e, l: findLocs(e, '')[0] } : findChoices(s('place') || s('loc'))[0]; if (p?.e) r.p = p; }
   r.contact = s('contact'); r.contactMail = mailsOf(s('contactMail')).join(', '); r.visits = visitsOf(s('visits')); if (s('visits') && !r.visits) w.push(`Dani dolaska nisu prepoznati: ${s('visits')}`);
   r.days = Number(s('days').match(/\d+/)?.[0]) || 0; const rg = daysIn(s('range'), m.term), d = k => { const v = daysIn(s(k), m.term); if (s(k) && !v[0]) w.push(`Datum nije ispravan: ${s(k)}`); return v[0] || ''; };
@@ -123,7 +125,6 @@ function impPlan() {
   const m = impT(), sh = m.sheets[m.si], key = [D.praksa, D.settings, m.v]; if (m._k && m._k.every((a, i) => a === key[i])) return m._p;
   const hd = Array.from(sh.rows[m.hi] || []), L = sh.rows.slice(m.hi + 1).map((c, i) => impRow(Array.from(c), m.map, hd, m.hi + 1 + i)).filter(Boolean), old = all('praksa', x => tOf(x) === m.term), taken = new Set();
   const rm = r => r.badM ? [] : mailsOf(r.email), idk = r => [jm(r.jmbag).length > 5 && 'j' + jm(r.jmbag), ...rm(r).map(e => 'm' + e)].filter(Boolean), nm = r => nl(`${r.first} ${r.last}`).split(' ').sort().join(' '), isP = (a, b) => !nl(a.first) || !nl(b.first) || nm(a) === nm(b) || nl(a.first).split(' ').some(w => nl(b.first).split(' ').includes(w)), nk = r => { const k = idk(r); return k.length ? k : ['n' + nm(r)]; };
-  if (m.course) for (const r of L) r.course ||= m.course;
   /* ista osoba dvaput u tablici: vrijedi zadnji redak */
   const seen = new Map(); for (let i = L.length - 1; i >= 0; i--) { const r = L[i], ks = nk(r).map(k => k + '|' + (r.course || '')), q = ks.map(k => seen.get(k)).find(o => o && isP(o, r)); if (q) { r.k = 'dup'; r.why = `Ponovljena prijava: vrijedi redak ${q.row}`; } else ks.forEach(k => seen.set(k, r)); }
   const byJ = new Map(), byM = new Map(), byN = new Map(), put1 = (M, k, x) => k && M.set(k, [...(M.get(k) || []), x]); for (const x of old) { if (jm(x.jmbag).length > 5) put1(byJ, jm(x.jmbag), x); mailsOf(x.email).forEach(e => put1(byM, e, x)); put1(byN, nm(x), x); }
@@ -139,7 +140,7 @@ function impPlan() {
     if (x) { if (x.status === 'done') { r.k = 'same'; r.why = 'Praksa je završena, ne mijenja se'; continue; } r.d = impDiff(r, x); r.k = Object.keys(r.d).length ? 'upd' : 'same'; if (r.k === 'upd' && !m.upd) { r.k = 'same'; r.why = 'Već postoji, ne mijenja se'; } }
     else if (!r.first || !r.last) { r.k = 'err'; r.why = 'Nedostaje ime ili prezime'; continue; }
     else {
-      r.k = 'new'; const b = { first: r.first, last: r.last, jmbag: r.jmbag, phone: r.phone, email: r.email, stay: r.stay, home: r.home, course: r.course || KOLEGIJI[0], year: r.year, mode: r.mode || PNACIN[0], program: r.program, choices: r.choices, term: m.term, status: 'sent', src: 'excel', at: r.at ? +dayObj(r.at) : 0 };
+      r.k = 'new'; const b = { first: r.first, last: r.last, jmbag: r.jmbag, phone: r.phone, email: r.email, stay: r.stay, home: r.home, course: r.course || kolOf({ ...r, term: m.term }), year: r.year, mode: r.mode || PNACIN[0], program: r.program, choices: r.choices, term: m.term, status: 'sent', src: 'excel', at: r.at ? +dayObj(r.at) : 0 };
       r.d = { ...b, ...impDiff(r, b) }; if (r.st && r.d.place) r.d.status = r.st;
       if (byJ.get(jm(r.jmbag))?.length) r.w.push('Isti JMBAG već ima druga prijava'); else if (idk(r).length && byN.get(nm(r))?.length) r.w.push('Isto ime već postoji s drugim JMBAG-om i mailom');
     }
@@ -148,7 +149,7 @@ function impPlan() {
     if (!y.place && !y.choices?.length) r.w.push('Bez odabira poslodavca'); if (/^3\./.test(y.year) && [y.place, ...(y.choices || []).map(c => c.e)].some(e => prk().employers.find(q => q.n === e)?.dip)) r.w.push('Mjesto je samo za diplomski studij'); const dw = termWarn(y); if (dw) r.w.push(dw);
     if (r.d.place) note({ e: r.d.place, l: r.d.loc }); (r.d.choices || []).forEach(note);
   }
-  m._k = key; return m._p = { L, nw, n: k => L.filter(r => r.k === k).length, w: L.filter(r => r.w.length && /new|upd/.test(r.k)).length, noCourse: !m.map.includes('course') && L.some(r => r.k === 'new') };
+  m._k = key; return m._p = { L, nw, n: k => L.filter(r => r.k === k).length, w: L.filter(r => r.w.length && /new|upd/.test(r.k)).length };
 }
 
 /* ---------- prikaz ---------- */
@@ -160,10 +161,10 @@ ACT.impFile = async (d, el) => {
   const f = el.files[0]; el.value = ''; if (!f) return; if (f.size > 6e6) fail('Datoteka je veća od 6 MB.'); if (/\.xls$/i.test(f.name)) fail('Ovo je stari oblik Excela (.xls). U Excelu odaberite Spremi kao, zatim .xlsx.');
   const buf = await f.arrayBuffer(), sheets = (/\.(csv|tsv|txt)$/i.test(f.name) ? readCsv(buf) : await readXlsx(buf)).map(s => ({ ...s, h: headOf(s.rows) })), ok = sheets.filter(s => s.h);
   if (!ok.length) fail('U tablici nisu prepoznati nazivi stupaca. Jedan redak mora sadržavati nazive kao što su Prezime, Ime, JMBAG i E-mail.');
-  const cnt = s => s.rows.length - s.h.i, si = ok.indexOf([...ok].sort((a, b) => b.h.n - a.h.n || cnt(b) - cnt(a))[0]); S.ui.impF = ''; impTouch({ ...impT(), name: f.name, sheets: ok, si, hi: ok[si].h.i, map: ok[si].h.m, course: '', done: null }); scrollTo(0, 0);
+  const cnt = s => s.rows.length - s.h.i, si = ok.indexOf([...ok].sort((a, b) => b.h.n - a.h.n || cnt(b) - cnt(a))[0]); S.ui.impF = ''; impTouch({ ...impT(), name: f.name, sheets: ok, si, hi: ok[si].h.i, map: ok[si].h.m, done: null }); scrollTo(0, 0);
 };
 ACT.impSheet = (d, el) => { const s = impT().sheets[+el.value]; impTouch({ si: +el.value, hi: s.h.i, map: s.h.m }); };
-ACT.impTerm = (d, el) => impTouch({ term: el.value }); ACT.impCourse = (d, el) => impTouch({ course: el.value });
+ACT.impTerm = (d, el) => impTouch({ term: el.value });
 ACT.impUpd = (d, el) => impTouch({ upd: el.checked }); ACT.impAdd = (d, el) => { impT().add = el.checked; };
 ACT.impMap = (d, el) => { const m = [...impT().map], v = el.value; if (v && v !== '-' && !MANY.includes(v)) m.forEach((f, i) => { if (f === v) m[i] = ''; }); m[+d.i] = v; impTouch({ map: m }); };
 ACT.impF = d => { S.ui.impF = d.v; S.ui.impN = 0; draw(); }; ACT.impMore = () => { S.ui.impN = (S.ui.impN || 0) + 60; draw(); };
@@ -175,7 +176,7 @@ function impView() {
   const p = impPlan(), sh = m.sheets[m.si], hd = Array.from(sh.rows[m.hi] || []), cols = hd.map((c, i) => ({ i, t: tidy(c?.s), f: m.map[i] || '' })).filter(c => c.t), n1x = p.n('new'), n2 = p.n('upd'), bad = p.n('dup') + p.n('err'), F = S.ui.impF || '', l = p.L.filter(r => !F || (F === 'w' ? r.w.length > 0 && /new|upd/.test(r.k) : F === 'x' ? /dup|err/.test(r.k) : r.k === F)), lim = 60 + (S.ui.impN || 0), ban = cols.filter(c => c.f === '-'), un = cols.filter(c => !c.f);
   const eg = i => tidy(sh.rows.slice(m.hi + 1).find(r => tidy(r[i]?.s))?.[i]?.s).slice(0, 60), opts = c => [['', 'Ne uvozi'], ...(c.f === '-' ? [['-', 'Ne sprema se (osobni podatak)']] : Object.entries(IF))];
   return h`${top}<div class="stats">${stat('plus', 'Nove prijave', n1x, m.term)}${stat('edit', 'Ažuriraju se', n2, 'već su u bazi')}${stat('check', 'Bez promjene', p.n('same'), 'već su u bazi')}${stat('help', 'Ne uvozi se', bad, 'razlog je u popisu')}</div>
-    ${card(m.name, h`<div class="grid2 pad">${field('impT', 'Semestar u koji se uvozi', m.term, { opts: impTerms(), change: 'impTerm' })}${m.sheets.length > 1 && field('impS', 'List u tablici', m.si, { opts: m.sheets.map((s, i) => [i, s.n]), change: 'impSheet' })}${p.noCourse && field('impC', 'Kolegij za sve', m.course || KOLEGIJI[0], { opts: KOLEGIJI, change: 'impCourse', hint: 'U tablici nema stupca s kolegijem.' })}
+    ${card(m.name, h`<div class="grid2 pad">${field('impT', 'Semestar u koji se uvozi', m.term, { opts: impTerms(), change: 'impTerm' })}${m.sheets.length > 1 && field('impS', 'List u tablici', m.si, { opts: m.sheets.map((s, i) => [i, s.n]), change: 'impSheet' })}
       <div class="wide">${toggle('impU', 'Ažuriraj postojeće prijave', m.upd, { change: 'impUpd', hint: 'Prazne ćelije ne brišu ono što je već upisano.' })}${p.nw.size > 0 && toggle('impA', 'Dodaj nova mjesta na popis poslodavaca', m.add, { change: 'impAdd', hint: [...p.nw].map(([e, s]) => s.size ? `${e}: ${[...s].join(', ')}` : e).join(' · ') })}</div>
       ${ban.length > 0 && h`<p class="note ok wide"><span>Ne spremaju se osobni podaci koji za praksu nisu potrebni: ${ban.map(c => c.t).join(', ')}.</span></p>`}</div>
       <details class="grp" data-key="impcols"><summary><span><b>Prepoznati stupci: ${cols.length - un.length - ban.length} od ${cols.length}</b><small>${un.length ? `Ne uvoze se: ${un.map(c => c.t).join(', ').slice(0, 140)}` : 'Otvorite ako nešto treba ispraviti'}</small></span></summary><div class="grid2 pad">${cols.map(c => field('im' + c.i, c.t, c.f, { opts: opts(c), change: 'impMap', attr: `data-i="${c.i}"`, hint: eg(c.i) && `npr. ${eg(c.i)}` }))}</div></details>`, { side: impPick('Druga tablica', 'sm') })}
