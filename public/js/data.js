@@ -28,7 +28,7 @@ const NAV = {
 };
 const APP = ['Prijavljen', 'Pregledan', 'U užem izboru', 'Pozvan na intervju', 'Intervju odrađen', 'Ponuda poslana', 'Zaposlen', 'Odbijen'];
 const APP_STUDENT = ['Prijava poslana', 'Pregledana', 'U užem izboru', 'Pozvan na intervju', 'Intervju odrađen', 'Ponuda', 'Prihvaćeno', 'Odbijeno'];
-const PROGRAMS = ['Agroekonomika', 'Bilinogojstvo', 'Biljna proizvodnja', 'Zaštita bilja', 'Oplemenjivanje bilja i sjemenarstvo', 'Ekološka poljoprivreda', 'Hortikultura', 'Povrćarstvo i cvjećarstvo', 'Voćarstvo', 'Vinogradarstvo i vinarstvo', 'Mehanizacija', 'Zootehnika', 'Specijalna zootehnika', 'Hranidba domaćih životinja', 'Lovstvo i pčelarstvo', 'Drugi smjer'];
+const PROGRAMS = ['Agroekonomika', 'Bilinogojstvo', 'Biljna proizvodnja', 'Ishrana bilja i tloznanstvo', 'Zaštita bilja', 'Oplemenjivanje bilja i sjemenarstvo', 'Ekološka poljoprivreda', 'Hortikultura', 'Povrćarstvo i cvjećarstvo', 'Voćarstvo', 'Vinogradarstvo i vinarstvo', 'Mehanizacija', 'Zootehnika', 'Specijalna zootehnika', 'Hranidba domaćih životinja', 'Lovstvo i pčelarstvo', 'Drugi smjer'];
 const YEARS = ['1. godina preddiplomskog', '2. godina preddiplomskog', '3. godina preddiplomskog', '1. godina diplomskog', '2. godina diplomskog'];
 const GENS = Array.from({ length: 15 }, (_, i) => `Alumni ${new Date().getFullYear() - i}.`);
 const COUNTIES = ['Osječko-baranjska', 'Vukovarsko-srijemska', 'Brodsko-posavska', 'Požeško-slavonska', 'Virovitičko-podravska', 'Koprivničko-križevačka', 'Bjelovarsko-bilogorska', 'Grad Zagreb', 'Zagrebačka', 'Ostalo'];
