@@ -28,8 +28,10 @@ const plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return `$
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim();
 const clone = o => JSON.parse(JSON.stringify(o ?? null));
 const sum = a => a.reduce((x, y) => x + y, 0);
-const by = (k, dir = 1) => (a, b) => (a[k] > b[k] ? 1 : a[k] < b[k] ? -1 : 0) * dir;
-const initials = n => String(n || '?').replace(/\b(prof|dr|sc)\.\s*/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+/* ime bez titula ispred: „prof. dr. sc. Ana Anić” → „Ana Anić” */
+const pure = n => String(n || '').replace(/^(?:[^\s.]+\.\s*)+(?=\S)/, '');
+const by = (k, dir = 1) => k === 'name' ? (a, b) => pure(a.name).localeCompare(pure(b.name), 'hr') * dir : (a, b) => (a[k] > b[k] ? 1 : a[k] < b[k] ? -1 : 0) * dir;
+const initials = n => (pure(n) || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
 const safeUrl = u => /^https:\/\/[^\s]+$/i.test(String(u || '')) ? u : '';
 /* /demo: izmišljeni podaci, zasebna pohrana, bez poslužitelja (demo.js) */
 const DEMO = /^\/demo\/?$/.test(location.pathname), memS = () => DEMO ? sessionStorage : localStorage;

@@ -354,3 +354,4 @@ i.o1{--k:var(--o1);color:#17251d}i.o2{--k:var(--o2);color:light-dark(#17251d,#ff
 .chip.rec{display:inline-flex;align-items:center;gap:5px}.chip.rec .i,.recs .i{width:15px;height:15px;flex:none}.recs{display:flex!important;align-items:center;gap:4px;font-weight:650}
 .rq.chk>div+div{margin-top:12px}.rq.chk>div>small{display:block;opacity:.85;margin-bottom:2px}.rq.chk p+p{margin-top:8px}.sb>.rq+h4,.sb>.note+h4{margin-top:18px}
 .sb>.lead+.note{margin-top:12px}.who+.acts{margin:12px 0}
+.nm{align-items:end;margin:14px 0}.nm .f{flex:1}.nm+.stack{margin-top:0}

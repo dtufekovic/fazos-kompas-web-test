@@ -15,10 +15,12 @@ function menOf(x) { const i = ishOf(x), hid = accOk(i?.hid), mid = accOk(x?.ment
 const isMine = d => !!S.uid && (d.mentorId === S.uid || d.holderId === S.uid);
 const menNm = i => i?.mentorId ? nameOf(i.mentorId) : ishI(i)?.l || ishI(i)?.h || 'još nije dodijeljen';
 const ishSave = o => { const { id, ...r } = ishD(); return put('settings', 'ishodi', { ...clone(r), ...o }); };
+/* ime s titulom kako piše na popisu nositelja, izvođača ili u pripremljenom profilu */
+const titled = n => { const b = bare(n); return b.includes(' ') && [...Object.values(isho()).flat().flatMap(c => [c?.h, c?.l]), ...all('invites', x => x.kind === 'profil').map(x => x.name)].find(x => x && bare(x) === b) || n; };
 /* povezuje račun mentora s kolegijima na kojima piše njegovo ime, zatim otvara ili dopunjava dnevnike */
 async function ishBind(us) {
   const s = clone(isho()); let n = 0;
-  for (const u of us) { const b = bare(u.name); if (u.role !== 'mentor' || !b) continue; for (const c of Object.values(s).flat()) { if (bare(c.h) === b && !accOk(c.hid)) { c.hid = u.id; n++; } if (c.l && bare(c.l) === b && !accOk(c.lid)) { c.lid = u.id; n++; } } }
+  for (const u of us) { const b = bare(u.name); if (u.role !== 'mentor' || !b) continue; if (pure(u.name) === u.name && titled(u.name) !== u.name) await patch('users', u.id, { name: titled(u.name) }); for (const c of Object.values(s).flat()) { if (bare(c.h) === b && !accOk(c.hid)) { c.hid = u.id; n++; } if (c.l && bare(c.l) === b && !accOk(c.lid)) { c.lid = u.id; n++; } } }
   if (n) { await ishSave({ s }); await ishSync(); } return n;
 }
 const ishTodo = () => all('praksa', x => x.userId && x.place && x.start && x.status !== 'done' && one('users', x.userId));
@@ -58,10 +60,12 @@ function ishAdmin() {
 ACT.ishGo = async () => { const n = await ishSync(); toast(n ? `Dnevnici su otvoreni: ${n}.` : 'Svi dnevnici su već otvoreni.'); };
 ACT.ishInv = d => { const o = ishPeople().find(q => q.b === d.b); return copy(`Poštovani,\n\notvoren je FAZOS KOMPAS, stranica za stručnu praksu. Upisani ste za: ${ishRole(o)}.\n\nMolim Vas da se registrirate na ${location.origin}: odaberite Mentor i upišite svoje ime i prezime. Kad odobrim registraciju, vidjet ćete svoje studente i njihove dnevnike prakse.\n\nSrdačan pozdrav`, 'Poziv je kopiran.'); };
 ACT.ishLink = d => openModal(() => { const o = ishPeople().find(q => q.b === d.b), P = ishPeople(); return o && { title: o.n, body: h`<form data-form="ishLink" id="ilF"><input type="hidden" name="b" value="${d.b}">${field('ilU', 'Račun mentora', '', { name: 'u', opts: mentors().filter(m => !P.some(q => q.id === m.id)).map(m => [m.id, `${m.name} · ${m.email}`]), hint: 'Koristite samo ako se ime u računu razlikuje od imena na popisu.' })}</form>`, foot: h`<button type="submit" form="ilF" class="btn pri">Poveži</button>` }; });
-FORM.ishLink = async v => { if (!v.u) fail('Odaberite račun.'); const s = clone(isho()); for (const c of Object.values(s).flat()) { if (bare(c.h) === v.b) c.hid = v.u; if (c.l && bare(c.l) === v.b) c.lid = v.u; } closeModal(); await ishSave({ s }); await ishSync(); audit(`Povezan mentor: ${nameOf(v.u)}`, 'Uspješno'); toast('Mentor je povezan sa svojim smjerovima.'); };
+FORM.ishLink = async v => { if (!v.u) fail('Odaberite račun.'); const s = clone(isho()); for (const c of Object.values(s).flat()) { if (bare(c.h) === v.b) c.hid = v.u; if (c.l && bare(c.l) === v.b) c.lid = v.u; } const tu = one('users', v.u), tn = ishPeople().find(q => q.b === v.b)?.n.match(/^(?:[^\s.]+\.\s*)+/)?.[0].trim(); closeModal(); await ishSave({ s }); if (tn && pure(tu.name) === tu.name) await patch('users', tu.id, { name: `${tn} ${tu.name}` }); await ishSync(); audit(`Povezan mentor: ${nameOf(v.u)}`, 'Uspješno'); toast('Mentor je povezan sa svojim smjerovima.'); };
+/* promijeni li se titula na popisu, mijenja se i uz račun */
+async function ishTit(a, b) { for (const k of [0, 1]) for (const [q, id] of [['h', 'hid'], ['l', 'lid']]) { const n = b[k]?.[q], u = one('users', b[k]?.[id]); if (n && u && n !== a[k]?.[q] && bare(n) === bare(u.name) && n !== u.name) await patch('users', u.id, { name: n }); } }
 ACT.ishEdit = d => openModal(() => { const dip = /^Diplomski/.test(d.p), c = isho()[d.p] || [{}, {}]; return { title: shortP(d.p), body: h`<form data-form="ish" id="ishF" class="grid2"><input type="hidden" name="p" value="${d.p}">${[0, 1].map(k => h`<h4 class="wide">${kNm(dip, k)}, ${k ? 'ljetni' : 'zimski'} semestar</h4>${field('ih' + k, 'Nositelj', c[k]?.h, { name: 'h' + k })}${field('il' + k, 'Izvođač', c[k]?.l, { name: 'l' + k, hint: 'Samo ako nije isti kao nositelj.' })}${field('io' + k, 'Ishodi učenja', (c[k]?.o || []).join('\n'), { name: 'o' + k, area: 12, wide: 1, hint: k ? '' : 'Jedan ishod po retku. Dok studenti vode dnevnik ne mijenjajte redoslijed, jer se zapisi vežu uz broj ishoda.' })}`)}</form>`, foot: h`<button type="submit" form="ishF" class="btn pri">Spremi</button>` }; }, { wide: true });
 FORM.ish = async v => {
   const s = clone(isho()), old = s[v.p] || [{}, {}], ln = t => String(t || '').split('\n').map(x => x.replace(/^\s*\d{1,2}[.)]\s+/, '').trim()).filter(Boolean).slice(0, 12);
   s[v.p] = [0, 1].map(k => ({ h: v['h' + k] || '', l: v['l' + k] || '', o: ln(v['o' + k]), hid: bare(v['h' + k]) === bare(old[k]?.h) ? old[k]?.hid || '' : '', lid: v['l' + k] && bare(v['l' + k]) === bare(old[k]?.l) ? old[k]?.lid || '' : '' }));
-  await ishSave({ s }); closeModal(); if (!await ishBind(mentors())) await ishSync(); audit(`Ishodi učenja: ${shortP(v.p)}`, 'Uspješno'); toast('Spremljeno.');
+  await ishSave({ s }); closeModal(); await ishTit(old, s[v.p]); if (!await ishBind(mentors())) await ishSync(); audit(`Ishodi učenja: ${shortP(v.p)}`, 'Uspješno'); toast('Spremljeno.');
 };
