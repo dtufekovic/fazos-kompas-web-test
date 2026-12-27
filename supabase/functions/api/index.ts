@@ -1,7 +1,7 @@
 // FAZOS KOMPAS: registracija, prijava Googleom, brisanje računa, nova lozinka, predložak uputnice, e-mail, ankete i AI.
 // Provjera prijave radi se ovdje jer registracija mora raditi i bez prijave.
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { mailOn, sendMail } from "./mail.ts";
+import { mailOn, sendMail, welcomeOf } from "./mail.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const admin = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -34,6 +34,16 @@ async function google(req: Request, b: any) {
   return out({ ...data, email: g.mail, name: g.name });
 }
 
+// student s popisa odobren je bez administratora, pa mu poruku šalje poslužitelj; registracija ne čeka poštu
+const later = (p: Promise<unknown>) => { const e = (globalThis as any).EdgeRuntime; return e?.waitUntil ? void e.waitUntil(p) : p; };
+async function welcome(uid: string, to: string) {
+  try {
+    if (!mailOn()) return;
+    const { data: d } = await admin.rpc("kompas_welcome", { uid }); if (!d) return;
+    const m = welcomeOf(d); if (!await sendMail(to, m.subj, m.title, m.text)) await admin.rpc("kompas_welcome", { uid, done: true });
+  } catch (e: any) { console.error("welcome", e?.message); }
+}
+
 async function register(req: Request, b: any) {
   if (b.web2) return bad("Registracija nije uspjela.");
   const g = b.google === true ? await googleUser(req) : null;
@@ -61,6 +71,7 @@ async function register(req: Request, b: any) {
   if (g) {
     const r = await admin.rpc("kompas_register", { uid: g.u.id, p });
     if (r.error) { if (r.error.code !== "P0001") console.error("register", r.error.message); return bad(r.error.code === "P0001" ? r.error.message : r.error.code === "23505" ? "Već ste registrirani. Osvježite stranicu." : "Registracija nije uspjela."); }
+    if (r.data?.approved && role === "student") await later(welcome(g.u.id, g.mail));
     return out(r.data);
   }
   const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });

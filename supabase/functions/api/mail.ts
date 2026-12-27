@@ -21,3 +21,12 @@ export async function sendMail(to: string, subject: string, title: string, text:
     return e?.code === "EAUTH" ? "Poštanski sandučić nije prihvatio lozinku za slanje. Provjerite SMTP_USER i SMTP_PASS." : "E-mail trenutačno nije poslan. Pokušajte ponovno.";
   }
 }
+
+// dobrodošlica studentu kojeg je sustav odobrio sam; isti izvorni tekst stoji i u js/posta.js
+const WEL = { subj: "Vaš račun u FAZOS KOMPAS-u je odobren", title: "Dobro došli u FAZOS KOMPAS!", text: "Račun na ime {ime} je odobren. Od danas su vam stručna praksa, životopis i prilike za posao na jednom mjestu.\n\n{praksa}\n\nZa dobar početak:\n1. U Stručnoj praksi pogledajte prijavu i raspored.\n2. U Moj CV popunite životopis i preuzmite ga u PDF-u ili Wordu.\n3. U Kako biti konkurentniji provjerite što traže poslodavci.\n\nKarijera ne počinje diplomom, nego prvim korakom. Veselimo se vašem.\n\nSrdačan pozdrav,\nFakultet agrobiotehničkih znanosti Osijek" };
+export function welcomeOf(d: any) {
+  const t = { subj: d.own?.subj || WEL.subj, title: d.own?.title || WEL.title, text: d.own?.text || WEL.text }, day = String(d.start ?? "").split("-").reverse().join(".");
+  const v: Record<string, string> = { ime: d.name ?? "", tvrtka: "poslodavac", praksa: d.place ? `Vaša stručna praksa: ${[d.place, d.loc].filter(Boolean).join(", ")}${day ? `, od ${day}.` : "."}` : "" };
+  const f = (x: string) => x.replace(/\{(ime|tvrtka|praksa)\}/g, (_, k) => v[k]);
+  return { subj: f(t.subj), title: f(t.title), text: f(t.text).split(/\n{2,}/).map((x) => x.trim()).filter(Boolean).join("\n\n") };
+}
