@@ -20,7 +20,7 @@ function deanHome() {
   return h`${hero(pl.length ? `${plural(pl.length, 'student je raspoređen', 'studenta su raspoređena', 'studenata je raspoređeno')} na praksu` : 'Raspored prakse još nije objavljen', `Dobar dan, ${me().name}. ${plural(t.length, 'prijava', 'prijave', 'prijava')}, ${curT().replace(/\.$/, '')}.`, btn('go', 'Pregledaj studente', { cls: 'lime', data: { to: 'studenti' } }))}
     ${mine > 0 && h`<div class="note ok"><span><b>${plural(mine, 'zapis čeka', 'zapisa čekaju', 'zapisa čeka')} vaš pregled kao mentora.</b></span>${btn('go', 'Pregledaj', { cls: 'sm pri', data: { to: 'dnevnici' } })}</div>`}
     <div class="stats">${stat('people', 'Studenti', t.length, curT(), 'studenti')}${stat('book', 'Otvoreni dnevnici', is.length, `od ${pl.length} raspoređenih`, 'dnevnici')}${stat('clock', 'Čeka mentora', wait.length, late.length ? `${plural(late.length, 'zapis', 'zapisa', 'zapisa')} dulje od 7 dana` : 'zapisi za pregled')}${stat('calendar', 'Danas na praksi', todayPrk().length, fmtDay(now()), 'studenti')}</div>
-    ${look.length > 0 && card('Vrijedi pogledati', h`<div class="rows">${look.slice(0, 8).map(r => h`<button type="button" class="row" data-key="lk-${r.id}" data-act="deanLog" data-u="${r.u}" data-log="${r.log || ''}">${avatar(one('users', r.u) || { name: '?' })}<span><b>${nameOf(r.u)}</b><small>${r.t}</small></span>${ico('arrow')}</button>`)}</div>${look.length > 8 && h`<p class="pad muted">I još ${look.length - 8}.</p>`}`)}
+    ${look.length > 0 && card('Vrijedi pogledati', h`<div class="rows">${look.slice(0, 8).map(r => h`<button type="button" class="row" data-key="lk-${r.id}" data-act="deanLog" data-u="${r.u}" data-log="${r.log || ''}">${avatar(osoba(r.u) || { name: '?' })}<span><b>${nameOf(r.u)}</b><small>${r.t}</small></span>${ico('arrow')}</button>`)}</div>${look.length > 8 && h`<p class="pad muted">I još ${look.length - 8}.</p>`}`)}
     <div class="two">${card('Studenti po smjerovima', t.length ? hbars(group(t, x => shortP(x.program || '')), { cls: 'pad' }) : h`<p class="pad muted">Još nema prijava.</p>`)}
       ${card('Mentori', men.size ? h`<div class="rows">${[...men].sort((a, b) => b[1].n - a[1].n).map(([k, o]) => h`<div class="row" data-key="mn-${k}"><span><b>${k}</b><small>${plural(o.n, 'student', 'studenta', 'studenata')}${o.l ? ` · ${o.l} dulje od 7 dana` : ''}</small></span>${chip(o.w ? `${o.w} čeka` : 'sve pregledano', o.w ? 'warn' : '')}</div>`)}</div>` : h`<p class="pad muted">Dnevnici se otvaraju kad raspoređeni studenti dobiju račun.</p>`)}</div>
     ${noAcc > 0 && h`<p class="muted">${plural(noAcc, 'student na praksi još nema', 'studenta na praksi još nemaju', 'studenata na praksi još nema')} račun u KOMPAS-u, pa ni dnevnik.</p>`}`;
@@ -53,12 +53,12 @@ ACT.stuOpen = d => openModal(() => {
 ACT.stuLog = d => { closeModal(); go('dnevnici', { u: d.u }); };
 
 /* ---------- dnevnici, samo čitanje ---------- */
-const dnevSt = () => [...new Set(all('internships').map(i => i.userId))].filter(id => one('users', id)).sort((a, b) => nameOf(a).localeCompare(nameOf(b), 'hr'));
+const dnevSt = () => [...new Set(all('internships').map(i => i.userId))].filter(id => osoba(id)).sort((a, b) => nameOf(a).localeCompare(nameOf(b), 'hr'));
 function dnevRo() {
-  const us = dnevSt();
-  if (!us.length) return empty('book', 'Još nema otvorenih dnevnika', 'Dnevnik se otvara kad student ima račun, mjesto i početak prakse.');
+  const us = dnevSt(), adm = role() === 'admin'; if (adm && dw()) return dwView();
+  if (!us.length) return h`${empty('book', 'Još nema otvorenih dnevnika', 'Dnevnik se otvara kad student ima račun, mjesto i početak prakse.')}${dwCard()}`;
   const last = all('logs', l => l.status !== 'draft').sort(by('date', -1))[0]?.userId, uid = us.includes(S.p.u) ? S.p.u : us.includes(last) ? last : us[0], x = internOf(uid), mine = sentLogs(x), l = mine.find(g => g.id === S.p.log) || mine[0];
-  return h`<div class="filters card">${field('mlU', 'Student', uid, { opts: us.map(id => [id, nameOf(id)]), change: 'mlU' })}<p class="muted">${jmOf(x) && `JMBAG ${jmOf(x)} · `}${x.place} · mentor: ${menNm(x)} · ${hoursOf(x, true)} / ${x.total} h odobreno</p>${dolMentor(x)}${btn('logPdf', 'Dnevnik u PDF', { icon: 'download', data: { i: x.id } })}</div>
+  return h`<div class="filters card">${field('mlU', 'Student', uid, { opts: us.map(id => [id, nameOf(id)]), change: 'mlU' })}<p class="muted">${jmOf(x) && `JMBAG ${jmOf(x)} · `}${x.place} · mentor: ${menNm(x)} · ${hoursOf(x, true)} / ${x.total} h odobreno</p>${dolMentor(x)}${btn('logPdf', 'Dnevnik u PDF', { icon: 'download', data: { i: x.id } })}${adm && btn('dwGo', 'Uvezi iz Worda', { icon: 'upload' })}</div>
     <div class="two w rev"><div class="stack">${l ? h`${logCard(x, l)}${l.scores ? card('Ocjena mentora', scoreList(l.scores, l.comment)) : l.comment && card('Komentar mentora', h`<p class="pad">${l.comment}</p>`)}${subCard(x, l)}` : empty('book', 'Nema poslanih zapisa', 'Student još nije poslao dnevnik mentoru.')}${x.final && card('Završna evaluacija mentora', scoreList(x.final, x.rec))}${ankMentorCard(x)}${ishCard(ishI(x), kNm(/^Dipl/.test(x.prog || ''), x.kx), x)}</div>${logList(mine, l)}</div>`;
 }
 

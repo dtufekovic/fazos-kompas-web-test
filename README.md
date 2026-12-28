@@ -45,3 +45,12 @@ Stalni dijelovi i stručni pojmovi prevode se iz `public/js/rjecnik.js` (hrvatsk
 - `public/js/objave.js`: obavijesti fakulteta (administrator, odabrana skupina) i mentora (samo njegovi studenti), s plakatom, PDF-om i brojem pročitanih.
 - Izdane uputnice i PDF prilozi stoje u privatnim spremnicima `uputnice` i `prilozi`. Preuzimaju se samo preko funkcije `api`, nakon provjere prava u bazi.
 
+
+## Dnevnici iz Worda, podsjetnici i zaključivanje
+
+- `public/js/dnevnici.js`: uvoz ispunjenih obrazaca dnevnika (ZIP, .docx ili PDF s tekstom). Dokumenti se čitaju u pregledniku administratora. Student bez računa vodi se pod oznakom `p-<prijava>`, a dnevnik postaje njegov čim se prijava poveže s računom (okidač `prk_vlasnik`).
+- `public/js/podsjetnici.js`: tko kasni i podsjetnici jednim dodirom (`kompas_podsjeti`), zatim uvjeti za završetak, popis za evidenciju, arhiva dnevnika i novi semestar.
+- `public/js/dokumenti.js`: pravilnici, upute i obrasci u privatnom spremniku `dokumenti`. Vidi ih samo uloga kojoj su namijenjeni.
+- `public/js/kopija.js`: vraćanje iz sigurnosne kopije (`kompas_vrati`), samo glavni administrator.
+- `public/js/push.js` i `public/sw.js`: obavijesti na uređaju kad je aplikacija zatvorena. Baza nakon svake nove obavijesti zove funkciju `api` (`pg_net`), a ona šalje šifriranu poruku (`push.ts`). Ključ poslužitelja nastaje sam pri prvoj upotrebi i ostaje u tablici `app.setup`.
+- `public/js/push.js` sadrži i broj mobitela: obavezan je pri registraciji, a brojeve i e-mailove svih korisnika vidi samo administrator.

@@ -134,6 +134,7 @@ function paint(el, tpl, fresh) {
 const hue = s => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
 const avatar = (u, cls = '') => u?.photo
   ? h`<img class="av ${cls}" src="${picUrl(u.photo)}" alt="${u.name || ''}">`
+  : empLogoOf(u) ? h`<img class="av lgo ${cls}" src="${empLogoOf(u)}" alt="${u.name || ''}">`
   : h`<span class="av ${cls}" style="--h:${hue(u?.name || '?')}" aria-hidden="true">${initials(u?.name)}</span>`;
 const chip = (t, c = '') => h`<span class="chip ${c}">${t}</span>`;
 const btn = (act, label, { cls = '', icon = '', data = {}, dis = false, type = 'button', label: al = icon === 'trash' ? 'Obriši' : '' } = {}) =>

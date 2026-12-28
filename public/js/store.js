@@ -2,7 +2,7 @@
 /* Podaci: trajna zajednička baza ili, kad je nema, spremanje u ovom pregledniku. */
 
 const COLS = ['users', 'employers', 'jobs', 'jobviews', 'applications', 'interviews', 'internships', 'logs', 'convos', 'messages', 'posts', 'comments', 'groups',
-  'events', 'bookings', 'mentorships', 'recs', 'interventions', 'views', 'audit', 'gdpr', 'notifs', 'saved', 'shares', 'passport', 'aichats', 'aiinterviews', 'outcomes', 'cvversions', 'privatno', 'praksa', 'settings', 'invites', 'termini', 'dolasci', 'ankete', 'odgovori', 'anklink', 'evaluacije', 'objave'];
+  'events', 'bookings', 'mentorships', 'recs', 'interventions', 'views', 'audit', 'gdpr', 'notifs', 'saved', 'shares', 'passport', 'aichats', 'aiinterviews', 'outcomes', 'cvversions', 'privatno', 'praksa', 'settings', 'invites', 'termini', 'dolasci', 'ankete', 'odgovori', 'anklink', 'evaluacije', 'objave', 'dokumenti', 'podsj'];
 const D = Object.fromEntries(COLS.map(c => [c, new Map()]));
 const S = { mode: 'load', ready: false, uid: null, route: 'ploca', p: {}, ui: {}, me: null, owner: false, cap: {}, seen: new Set() };
 
@@ -108,7 +108,7 @@ async function signIn(email, password) {
   SES = null; saveSes(r); wipeMem(); S.uid = r.user.id; S.ui = {}; S.p = {}; S.route = 'ploca'; if (location.hash.length > 1) history.replaceState(null, '', location.pathname); await DB.pull(true); if (S.dberr) fail(S.dberr); if (act(me())) audit('Prijava u sustav', 'Uspješno'); tuSam(); scrollTo(0, 0);
 }
 /* zadnji ulazak, vidi ga samo administrator */
-const tuSam = () => { if (SES && me() && !DEMO) http('/rest/v1/rpc/kompas_tu', { body: {} }).catch(() => { }); };
+const tuSam = () => { if (SES && me()) pushCheck(); if (SES && me() && !DEMO) http('/rest/v1/rpc/kompas_tu', { body: {} }).catch(() => { }); };
 /* AI preko poslužitelja, da ključ ostane skriven */
 function askAi() {
   const f = async (input, o = {}) => { const r = await api('ai', { messages: typeof input === 'string' ? [{ role: 'user', content: input }] : input.map(m => ({ role: m.role, content: m.content })) }); o.onText?.({ text: r.text, delta: r.text }); return { text: r.text }; };
@@ -127,12 +127,12 @@ const myEmp = () => one('employers', me()?.employerId);
 const isCand = u => u && (u.role === 'student' || u.role === 'alumni');
 const act = u => u && u.approved !== false && !u.stop;   // račun je odobren i nije blokiran
 const consent = (u, k) => u?.consents?.[k] !== false;
-const nameOf = id => one('users', id)?.name || 'Obrisani korisnik';
+const nameOf = id => osoba(id)?.name || (ghost(id) ? 'Student bez računa' : 'Obrisani korisnik');
 const empName = id => one('employers', id)?.name || 'Poslodavac';
 
 /* ---------- bilješke o radnjama ---------- */
 const audit = (what, status = 'Evidentirano') => add('audit', { at: now(), who: S.uid, name: me()?.name || '', what, status }).catch(() => { });
-const notify = (to, text, link = 'ploca') => to && to !== S.uid ? add('notifs', { to, text, link, at: now(), read: false }).catch(() => { }) : null;
+const notify = (to, text, link = 'ploca') => to && to !== S.uid && !ghost(to) ? add('notifs', { to, text, link, at: now(), read: false }).catch(() => { }) : null;
 const empUsers = eid => all('users', u => u.role === 'employer' && u.employerId === eid);
 const notifyEmp = (eid, text, link) => empUsers(eid).forEach(u => notify(u.id, text, link));
 const notifyRole = (r, text, link) => all('users', u => u.role === r).forEach(u => notify(u.id, text, link));
@@ -244,12 +244,14 @@ const hostOf = u => { const m = String(u || '').trim().toLowerCase().match(/^(?:
 const LOGOS = { zito: 'zito', pikvinkovci: 'pik', timacagro: 'timac' };
 const LG = new Map();
 function logoSrc(e, big) {
-  const p = partnerOf(e?.name), own = e?.logo || p?.logo; if (own) { const u = picUrl(own); return u === EMPTYPIC ? '' : u; }
-  const f = LOGOS[pKey(e?.name)]; if (f) return `data/logo/${f}${big ? '' : '-znak'}.png`;
+  const p = partnerOf(e?.partner) || partnerOf(e?.name), own = e?.logo || p?.logo; if (own) { const u = picUrl(own); return u === EMPTYPIC ? '' : u; }
+  const f = LOGOS[pKey(p?.n || e?.name)]; if (f) return `data/logo/${f}${big ? '' : '-znak'}.png`;
   const d = hostOf(e?.web) || hostOf(p?.w); if (!d) return ''; if (LG.has(d)) return LG.get(d);
   LG.set(d, ''); fetch('api/logo?d=' + d).then(r => r.ok ? r.blob() : null).then(b => { if (b && /^image\//.test(b.type)) { LG.set(d, URL.createObjectURL(b)); changed(); } }).catch(() => { }); return '';
 }
 const logo = (e, cls = '') => { const u = logoSrc(e, /\b(lg|xl)\b/.test(cls)); return h`<span class="logo ${cls} ${u ? 'has' : ''}" style="--h:${hue(e?.name || '?')}">${u ? h`<img src="${u}" alt="">` : initials(String(e?.name || '?').replace(/[^\p{L}\p{N} ]/gu, ' '))}</span>`; };
+/* poslodavac bez svoje fotografije prikazuje se logotipom tvrtke */
+const empLogoOf = u => { const e = u?.role === 'employer' && !u.photo && one('employers', u.employerId); return e ? logoSrc(e) : ''; };
 /* znak prema nazivu, i kad tvrtka nema račun */
 const logoN = (n, cls) => logo(regOf(n) || { name: n }, cls);
 const canUpload = () => true;

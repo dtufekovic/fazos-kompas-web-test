@@ -15,6 +15,7 @@ function draw() {
   const ch = S.p.convo && S.route === 'poruke' && one('convos', S.p.convo);
   if (ch && (ch.at || 0) > (ch.read?.[S.uid] || 0) && document.visibilityState === 'visible' && !S.ui.rd) { S.ui.rd = true; patch('convos', ch.id, { read: { [S.uid]: now() } }).catch(() => { }).finally(() => { S.ui.rd = false; }); scrollChat(); }
   paint(root, DEMO ? h`${demoBar()}${shell()}` : shell()); drawModal();
+  const t = $('.tabsx:not(.sm) [aria-selected="true"]'), k = t && `${S.route} ${t.dataset.t}`; if (k && S.ui.tabK !== k) { S.ui.tabK = k; t.parentNode.scrollTo({ left: t.offsetLeft - (t.parentNode.clientWidth - t.clientWidth) / 2 }); }
 }
 addEventListener('hashchange', () => { if (/^#anketa=/.test(location.hash)) { ankRead(); return draw(); } const r = location.hash.slice(1); if (me() && VIEWS[r] && r !== S.route) { if (modal) closeModal(); leaveRoom(); S.route = r; S.p = {}; draw(); scrollTo(0, 0); } });
 document.addEventListener('visibilitychange', () => { if (S.ready) changed(); });

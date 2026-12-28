@@ -1,7 +1,8 @@
-// FAZOS KOMPAS: registracija, prijava Googleom, brisanje računa, lozinke i mail za prijavu, uputnice, prilozi obavijesti, e-mail, ankete i AI.
+// FAZOS KOMPAS: registracija, prijava Googleom, brisanje računa, lozinke i mail za prijavu, uputnice, prilozi obavijesti, obavijesti na uređaje, e-mail, ankete i AI.
 // Provjera prijave radi se ovdje jer registracija mora raditi i bez prijave.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { mailOn, sendMail, welcomeOf } from "./mail.ts";
+import { pushKey, pushSend } from "./push.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const admin = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -55,7 +56,7 @@ async function register(req: Request, b: any) {
   const { data: free, error: busy } = await admin.rpc("kompas_can_register");
   if (busy) { console.error("can_register", busy.message); return bad("Registracija trenutačno ne radi. Pokušajte kasnije.", 503); }
   if (!free) return bad("Trenutačno je previše registracija na čekanju. Pokušajte kasnije.", 429);
-  const p: Record<string, unknown> = { role, name, email, city: s(b.city, 80), consents: {}, ...(g ? { verified: g.mail } : {}) };
+  const p: Record<string, unknown> = { role, name, email, phone: s(b.phone, 30), city: s(b.city, 80), consents: {}, ...(g ? { verified: g.mail } : {}) };
   for (const k of ["employers", "ai", "mentor", "alumni", "events", "gps", "photos", "farm"]) (p.consents as any)[k] = b.consents?.[k] === true;
   if (role === "admin" || role === "employer") p.code = s(b.code, 60);
   if (role === "employer") {
@@ -66,7 +67,7 @@ async function register(req: Request, b: any) {
   }
   if (role === "student" || role === "alumni") {
     const [first, ...rest] = name.split(" ");
-    Object.assign(p, { county: s(b.county, 60), program: s(b.program, 80), year: s(b.year, 40), interests: s(b.interests, 300), jmbag: s(b.jmbag, 20), opg: { has: b.opg?.has === true, types: (Array.isArray(b.opg?.types) ? b.opg.types : []).slice(0, 12).map((x: unknown) => s(x, 40)) }, cv: { personal: { first, last: rest.join(" "), email, city: s(b.city, 80), country: "Hrvatska" } } });
+    Object.assign(p, { county: s(b.county, 60), program: s(b.program, 80), year: s(b.year, 40), interests: s(b.interests, 300), jmbag: s(b.jmbag, 20), opg: { has: b.opg?.has === true, types: (Array.isArray(b.opg?.types) ? b.opg.types : []).slice(0, 12).map((x: unknown) => s(x, 40)) }, cv: { personal: { first, last: rest.join(" "), email, phone: s(b.phone, 30), city: s(b.city, 80), country: "Hrvatska" } } });
   }
   if (g) {
     const r = await admin.rpc("kompas_register", { uid: g.u.id, p });
@@ -88,11 +89,14 @@ async function register(req: Request, b: any) {
 
 async function erase(req: Request, b: any) {
   const target = s(b.target, 60);
+  // fotografije iz uvezenog dnevnika stoje u mapi administratora koji ga je uvezao
+  const { data: tudje } = await admin.rpc("kompas_slike_osobe", { target });
   const { data, error } = await caller(req).rpc("kompas_erase", { target });
   if (error) return bad(error.code === "P0001" ? error.message : "Brisanje nije uspjelo.", 403);
   if (!data) return bad("Račun ne postoji.", 404);
   const { data: files } = await admin.storage.from("slike").list(target, { limit: 1000 });
   if (files?.length) await admin.storage.from("slike").remove(files.map((f: any) => `${target}/${f.name}`));
+  if (tudje?.length) await admin.storage.from("slike").remove(tudje);
   const { data: pdfs } = await admin.storage.from("prilozi").list(target, { limit: 1000 });
   if (pdfs?.length) await admin.storage.from("prilozi").remove(pdfs.map((f: any) => `${target}/${f.name}`));
   await sweepUp().catch((e) => console.error("sweep", e?.message));
@@ -166,6 +170,30 @@ async function uputnica(req: Request, b: any) {
   if (!name) return bad("Uputnica još nije izdana ili vam nije dostupna.", 403);
   const { data: f } = await box.download(`${id}.docx`);
   return f ? out({ name, data: to64(new Uint8Array(await f.arrayBuffer())) }) : bad("Uputnica nije pronađena. Javite se koordinatoru prakse.", 404);
+}
+
+// slike koje više nijedan zapis ne koristi (poništen uvoz, obrisana prijava)
+async function slike(req: Request, b: any) {
+  const { data } = await caller(req).rpc("kompas_admin"); if (data !== true) return bad("Nemate dopuštenje za ovu promjenu.", 403);
+  const p = (Array.isArray(b.paths) ? b.paths : []).slice(0, 1000).map((x: unknown) => s(x, 200)).filter((x: string) => /^[0-9a-f-]{36}\/[A-Za-z0-9_-]+\.jpg$/.test(x));
+  const { data: free } = p.length ? await admin.rpc("kompas_slike_slobodne", { p }) : { data: [] };
+  if (free?.length) await admin.storage.from("slike").remove(free);
+  return out({ n: free?.length ?? 0 });
+}
+
+// obavijest na uređaj: poziva je baza sa svojim ključem kad nastane nova obavijest
+const vapid = async (v?: string) => (await admin.rpc("kompas_vapid", v ? { v } : {})).data as string | null;
+async function push(b: any) {
+  const { data: l } = await admin.rpc("kompas_push_uzmi", { k: s(b.k, 80), ids: (Array.isArray(b.ids) ? b.ids : []).slice(0, 1000) });
+  if (!l) return bad("Nedopušteno.", 403);
+  await later((async () => {
+    try {
+      const key = await pushKey(vapid), dead: string[] = [];
+      for (let i = 0; i < l.length; i += 25) await Promise.all(l.slice(i, i + 25).map(async (x: any) => { const r = await pushSend(key, x, JSON.stringify(x.m)).catch((e) => { console.error("push", e?.message); return 0; }); if (r === 404 || r === 410) dead.push(x.e); else if (r > 299) console.error("push", r, new URL(x.e).host); }));
+      if (dead.length) await admin.rpc("kompas_push_mrtvi", { l: dead });
+    } catch (e: any) { console.error("push", e?.message); }
+  })());
+  return out({ n: l.length });
 }
 
 // PDF uz obavijest: sprema ga autor, a otvara ga samo onaj kome je obavijest namijenjena
@@ -265,6 +293,9 @@ Deno.serve(async (req) => {
     if (b.action === "email") return await promijeniMail(req, b);
     if (b.action === "uputnica") return await uputnica(req, b);
     if (b.action === "prilog") return await prilog(req, b);
+    if (b.action === "slike") return await slike(req, b);
+    if (b.action === "push") return await push(b);
+    if (b.action === "pushkey") return out({ key: (await pushKey(vapid)).pub });
     if (b.action === "predlozak") return await predlozak(req, b);
     if (b.action === "mail") return await mail(req, b);
     if (b.action === "anketa") return await anketa(req, b);

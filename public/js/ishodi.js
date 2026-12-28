@@ -23,7 +23,7 @@ async function ishBind(us) {
   for (const u of us) { const b = bare(u.name); if (u.role !== 'mentor' || !b) continue; if (pure(u.name) === u.name && titled(u.name) !== u.name) await patch('users', u.id, { name: titled(u.name) }); for (const c of Object.values(s).flat()) { if (bare(c.h) === b && !accOk(c.hid)) { c.hid = u.id; n++; } if (c.l && bare(c.l) === b && !accOk(c.lid)) { c.lid = u.id; n++; } } }
   if (n) { await ishSave({ s }); await ishSync(); } return n;
 }
-const ishTodo = () => all('praksa', x => x.userId && x.place && x.start && x.status !== 'done' && one('users', x.userId));
+const ishTodo = () => { const g = new Set(all('internships', i => ghost(i.userId)).map(i => i.praksaId)); return all('praksa', x => x.place && x.start && x.status !== 'done' && (x.userId ? one('users', x.userId) : g.has(x.id))); };
 async function ishSync() { let n = 0; for (const x of ishTodo()) n += await prkIntern(x) || 0; return n; }
 /* tko je na kojem kolegiju, za popis i za odobravanje registracije */
 function ishPeople() {
@@ -41,7 +41,7 @@ const ishList = (o, c) => h`<ol class="ish">${o.o.map((t, k) => h`<li class="${c
 /* o = ishodi kolegija, n = naziv, i = praksa s dnevnikom */
 function ishCard(o, n, i) {
   if (!o?.o?.length) return ''; const c = ishCov(i), k = o.o.filter((_, j) => c[j]).length;
-  return card('Ishodi učenja', h`<div class="pad stack"><p><b>${n}</b>${ishD().e && `, ${ishD().e} ECTS`}<br><span class="muted">${ishMen(o)}</span></p>${i && h`${bar(k / o.o.length * 100)}<p class="muted">U dnevniku je ${k} od ${o.o.length} ishoda.</p>`}${ishList(o, i && c)}</div>`);
+  return card('Ishodi učenja', h`<div class="pad stack"><p><b>${n}</b>${ishD().e && `, ${ishD().e} ECTS`}<br><span class="muted">${ishMen(o)}</span></p>${i && h`${bar(k / o.o.length * 100)}<p class="muted">U dnevniku je ${k} od ${o.o.length} ishoda.</p>`}${i?.ishW?.length > 0 && h`<p>Nastavnik je u Word obrascu označio ostvarene ishode: <b>${i.ishW.map(j => j + 1).join(', ')}</b>.</p>`}${ishList(o, i && c)}</div>`);
 }
 const ishDet = x => { const o = ishOf(x); return o?.o?.length > 0 && h`<details class="grp" data-key="ish"><summary><span><b>Što student treba naučiti</b><small>${kNm(isDip(x), kIx(x))}, ${plural(o.o.length, 'ishod', 'ishoda', 'ishoda')}</small></span></summary><div class="pad">${ishList(o)}</div></details>`; };
 /* odabir ishoda u zapisu dnevnika */

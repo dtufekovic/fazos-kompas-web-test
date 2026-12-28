@@ -147,6 +147,12 @@ function pdfLine(items) {
   let s = '', q; for (const t of items) { const h0 = Math.hypot(t.transform[2], t.transform[3]) || 10; if (q && t.str && !q.hasEOL && !/\s$/.test(s) && !/^\s/.test(t.str)) { const dx = t.transform[4] - (q.transform[4] + q.width), dy = Math.abs(t.transform[5] - q.transform[5]); if (dy > h0 * .5) s += '\n'; else if (dx > h0 * .14) s += ' '; } s += t.str; if (t.hasEOL) s += '\n'; if (t.str || t.hasEOL) q = t; }
   return s;
 }
+async function dwPdfText(buf, max = 15) {
+  globalThis.pdfjsWorker ||= await import(new URL('vendor/pdf.worker.min.js', document.baseURI)); const lib = await import(new URL('vendor/pdf.min.js', document.baseURI));
+  const doc = await lib.getDocument({ data: buf, isEvalSupported: false }).promise.catch(() => fail('PDF se ne može otvoriti (možda je zaštićen lozinkom).')); let out = ''; const pg = [];
+  for (let i = 1; i <= Math.min(doc.numPages, max); i++) { const c = await (await doc.getPage(i)).getTextContent(); pg.push(c.items); out += pdfLine(c.items) + '\n'; }
+  return { text: out, pg };
+}
 async function readDoc(file) {
   const n = file.name.toLowerCase();
   if (/\.(txt|md|csv|html?|json)$/.test(n)) return (await file.text()).replace(/<[^>]+>/g, ' ');
@@ -155,9 +161,7 @@ async function readDoc(file) {
     const d = new DOMParser().parseFromString(await f.async('string'), 'application/xml'); return [...d.getElementsByTagName('w:p')].map(p => [...p.getElementsByTagName('w:t')].map(t => t.textContent).join('')).join('\n');
   }
   if (n.endsWith('.pdf')) {
-    globalThis.pdfjsWorker ||= await import(new URL('vendor/pdf.worker.min.js', document.baseURI)); const lib = await import(new URL('vendor/pdf.min.js', document.baseURI));
-    const doc = await lib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise.catch(() => fail('PDF se ne može otvoriti (možda je zaštićen lozinkom).')); let out = ''; const pg = [];
-    for (let i = 1; i <= Math.min(doc.numPages, 15); i++) { const c = await (await doc.getPage(i)).getTextContent(); pg.push(c.items); out += pdfLine(c.items) + '\n'; }
+    const { text: out0, pg } = await dwPdfText(await file.arrayBuffer()); let out = out0;
     /* Europass sprema dijelove stranice izvan redoslijeda, pa se redci slažu po visini */
     if (isEuro(out)) out = pg.map(it => { const l = []; for (const t of it.filter(t => t.str.trim())) { const y = t.transform[5], r = l.find(q => Math.abs(q.y - y) < 3); r ? r.a.push(t) : l.push({ y, a: [t] }); } return l.sort((a, b) => b.y - a.y).map(r => pdfLine(r.a.sort((a, b) => a.transform[4] - b.transform[4]).map(t => ({ str: t.str, transform: t.transform, width: t.width })))).join('\n'); }).join('\n');
     return out;
