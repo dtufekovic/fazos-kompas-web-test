@@ -71,7 +71,11 @@ async function ocjStart() {
 globalThis.oWipe = () => { oQStop(); OD = null; OX.since = null; OX.sv = ''; clearTimeout(OX.loop); clearTimeout(OX.tm); OS.on = false; OS.who = ''; OS.ui = {}; document.body.classList.remove('ocj'); };
 
 /* ---------- registracije i računi ---------- */
-async function oRegOk(r, u) { await oRpc('ocj_odobri', { racun: r.id, oso: u.o === '+' ? null : u.o, rola: u.r }); await oSer(() => oPull(true)); api('mail', { proj: false, target: r.id, subject: 'Pristup ocjenjivanju i vrednovanju je odobren', title: 'Vaš račun je odobren', text: `Poštovani,\n\nregistracija na ime ${r.name} je odobrena. Prijavite se službenim e-mailom i lozinkom koju ste odabrali. Otvaraju se kolegiji na kojima predajete: dolasci, kolokviji, bodovi i ocjene.\n\nAko neki kolegij nedostaje, javite se administratoru.` }).catch(() => { }); }
+const ORM = { s: 'Pristup ocjenjivanju i vrednovanju je odobren', t: r => `Poštovani,\n\nregistracija na ime ${r.name} je odobrena. Prijavite se službenim e-mailom i lozinkom koju ste odabrali. Otvaraju se kolegiji na kojima predajete: dolasci, kolokviji, bodovi i ocjene.\n\nAko neki kolegij nedostaje, javite se administratoru.` };
+async function oRegOk(r, u) { await oRpc('ocj_odobri', { racun: r.id, oso: u.o === '+' ? null : u.o, rola: u.r }); await oSer(() => oPull(true)); api('mail', { proj: false, target: r.id, subject: ORM.s, title: 'Vaš račun je odobren', text: ORM.t(r) }).catch(() => { }); }
+/* bez uključenog slanja: gotova poruka u pošti administratora */
+const oRegMail = r => openModal(() => ({ title: 'Pristup je odobren', body: h`<p class="lead">Javite osobi ${r.name} da se može prijaviti. Gumb otvara vašu poštu s gotovom porukom.</p>`, foot: h`${btn('close', 'Ne treba')}<a class="btn pri" data-act="ocMailed" href="mailto:${encodeURIComponent(r.mail)}?subject=${encodeURIComponent(ORM.s)}&body=${encodeURIComponent(`${ORM.t(r)}\n\n${location.origin}`.replace(/\n/g, '\r\n'))}">${ico('send')}Otvori e-mail</a>` }));
+ACT.ocMailed = () => setTimeout(closeModal, 600);
 async function oRegNo(r) { await api('erase', { target: r.id }); await oSer(() => oPull(true)); }
 
 /* studenti iz prijava za stručnu praksu dobivaju obvezne kolegije; ponavljanje dodaje samo ono što nedostaje */

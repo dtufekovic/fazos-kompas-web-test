@@ -60,7 +60,7 @@ Stalni dijelovi i stručni pojmovi prevode se iz `public/js/rjecnik.js` (hrvatsk
 
 Modul za nastavnike ima zaseban ulaz na dnu početne stranice i zasebno područje na profilu administratora i prodekana. Studenti u njega nemaju pristup. Podaci stoje u nedostupnoj shemi `ocj` (migracija 27), a do njih se dolazi samo preko funkcija `ocj_*` koje provjeravaju svaki upis.
 
-- **Nastavnik** se registrira službenom adresom i lozinkom, bez Googlea. Adresu potvrđuje kodom iz e-maila, a pristup odobrava administrator i povezuje ga s osobom iz izvedbenog plana. Vidi i upisuje samo svoje kolegije; suradnik samo svoju vrstu nastave.
+- **Nastavnik** se registrira službenom adresom i lozinkom, bez Googlea. Pristup odobrava administrator i povezuje ga s osobom iz izvedbenog plana, a nastavnik tada dobiva potvrdu e-mailom (dok slanje nije uključeno, administrator je šalje iz svoje pošte gotovom porukom). Potvrda adrese kodom postoji, ali je zasad isključena (`kod` u zapisu `post/opce`). Vidi i upisuje samo svoje kolegije; suradnik samo svoju vrstu nastave.
 - **Administrator** uvozi plan, kalendar, rasporede i studente, mijenja nastavnike, pravila i rokove. Ocjene ne upisuje.
 - **Prodekan za nastavu** vidi sve i šalje opomene. Radnim danom ujutro dobiva obavijest tko od registriranih nastavnika kasni s dolascima (`pg_cron`, `ocj-kasni`).
 - **Studenti iz stručne prakse** dobivaju obvezne kolegije prema razini, smjeru, godini i načinu studiranja (`ocj_iz_prakse`). Ponavljanje dodaje samo ono što nedostaje. Neispravan JMBAG dobiva privremenu oznaku `BEZ-…` dok ga administrator ne ispravi (`ocj_jmbag`), a dolasci i ocjene ostaju.
