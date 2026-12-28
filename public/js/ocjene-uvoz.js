@@ -35,9 +35,9 @@ function oPlanRead(sheets, wantI) {
 /* kolegij pripada zimskom ili ljetnom semestru; izborni bez semestra idu u semestar koji se uvozi */
 const oInTerm = (k, term) => k.izb && !k.sem ? true : k.sem % 2 === (term === 'Z' ? 1 : 0);
 function oPlanSave(R, ay, term) {
-  let n = 0, u = 0; const ids = new Map(R.P.map(p => [p, p.id])); for (const p of R.P) { const { pk, neu, ...o } = p; oPut('oso', p.id, o); }
-  for (const k of R.L.filter(k => oInTerm(k, term))) { const old = oAll('kol', x => x.ay === ay && x.term === term && x.lv === k.lv && (x.mode || 'R') === k.mode && !!x.izb === k.izb && oCn(x.name) === oCn(k.name) && (k.izb || x.sem === k.sem && (!x.mods?.length || !k.mods.length || x.mods.some(m => k.mods.includes(m)))))[0]; if (old?.lock) continue; const staff = [...k.T].filter(([o, p]) => o !== k.nos && p.size).map(([o, p]) => ({ o: o.id, p: [...p] })), d = { name: k.name, lv: k.lv, mode: k.mode, sem: k.sem || (term === 'Z' ? 3 : 4), izb: k.izb, mods: k.mods, ects: k.ects, h: k.h, nos: k.nos?.id || '', staff, ay, term, op: /tjelesna i zdravstvena/.test(norm(k.name)) }; if (old) { oUpd('kol', old.id, d); u++; } else { oPut('kol', 'k' + rid(), { ...d, pn: 2, ses: [], slots: [] }); n++; } }
-  return { n, u };
+  let n = 0, u = 0, m = 0; const ids = new Map(R.P.map(p => [p, p.id])); for (const p of R.P) { const { pk, neu, ...o } = p; oPut('oso', p.id, { ...o, role: oOne('oso', p.id)?.role || o.role }); }
+  for (const k of R.L.filter(k => oInTerm(k, term))) { const olds = oAll('kol', x => x.ay === ay && x.term === term && x.lv === k.lv && (x.mode || 'R') === k.mode && !!x.izb === k.izb && oCn(x.name) === oCn(k.name) && (k.izb || x.sem === k.sem && (!x.mods?.length || !k.mods.length || x.mods.some(m => k.mods.includes(m))))), old = olds[0]; if (olds.some(x => x.lock)) continue; if (olds.some(x => x.man)) { for (const x of olds) { oUpd('kol', x.id, { name: k.name, ects: k.ects, h: k.h }); m++; } continue; } const staff = [...k.T].filter(([o, p]) => o !== k.nos && p.size).map(([o, p]) => ({ o: o.id, p: [...p] })), d = { name: k.name, lv: k.lv, mode: k.mode, sem: k.sem || (term === 'Z' ? 3 : 4), izb: k.izb, mods: k.mods, ects: k.ects, h: k.h, nos: k.nos?.id || '', staff, ay, term, op: /tjelesna i zdravstvena/.test(norm(k.name)) }; if (old) { oUpd('kol', old.id, d); u++; } else { oPut('kol', 'k' + rid(), { ...d, pn: 2, ses: [], slots: [] }); n++; } }
+  return { n, u, m };
 }
 
 /* ---------- rasporedi ---------- */
@@ -132,7 +132,7 @@ function oImPlan({ f, r }) {
     <div class="osv"><span><b>${L.length}</b> kolegija</span>${btn('ocPlS', 'Spremi kolegije', { cls: 'pri', icon: 'check' })}</div>`;
 }
 ACT.ocPn = () => { OS.ui.pn2 = 9999; draw(); };
-ACT.ocPlS = () => { const s = oSet(), r = oPlanSave(OS.ui.im.r, s.ay, s.term); oLog(null, '', `Uvezen izvedbeni plan: ${r.n} novih, ${r.u} ažuriranih kolegija`); OS.ui.im = null; toast(`Spremljeno: ${r.n} novih i ${r.u} ažuriranih kolegija.`); draw(); scrollTo(0, 0); };
+ACT.ocPlS = () => { const s = oSet(), r = oPlanSave(OS.ui.im.r, s.ay, s.term); oLog(null, '', `Uvezen izvedbeni plan: ${r.n} novih, ${r.u} ažuriranih kolegija`); OS.ui.im = null; toast(`Spremljeno: ${r.n} novih i ${r.u + r.m} ažuriranih kolegija.${r.m ? ` Na ${r.m} su zadržani nastavnici koje ste ručno promijenili.` : ''}`); draw(); scrollTo(0, 0); };
 
 /* kalendar */
 const OMJ = ['sijec', 'velja', 'ozuj', 'travn', 'svib', 'lipn', 'srpn', 'kolov', 'rujn', 'listop', 'stude', 'prosin'];

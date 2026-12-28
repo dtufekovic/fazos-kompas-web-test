@@ -63,6 +63,11 @@ Prijedlog modula za nastavnike nalazi se na `/demo` i radi samo s izmišljenim p
 - `public/js/ocjene-racun.js`: bodovanje po prijedlogu Pravilnika, kalendar i raspodjela sati, bez ovisnosti o zaslonu
 - `public/js/ocjene.js`, `ocjene-bodovi.js`, `ocjene-izvj.js`: kolegiji, dolasci, bodovi, izvještaji, pravila
 - `public/js/ocjene-uvoz.js`: čitanje izvedbenog plana, rasporeda, nastavnog kalendara i popisa studenata
+- `public/js/ocjene-osoblje.js`: nastavnici po smjerovima, tko kasni s upisom i opomene prodekana
+- `public/js/ocjene-prijava.js`: registracija nastavnika službenim e-mailom i odobravanje
+- `public/js/ocjene-qr.js`, `public/js/dolazak.js`: QR prijava dolaska. Kod vrijedi za jedan termin i samo dok je prijava otvorena. U demu poruke idu izravno između mobitela i zaslona nastavnika (Supabase Realtime, bez spremanja), a mobitel šalje samo sažetak imena i JMBAG-a.
 - `public/js/ocjene-demo.js`: izmišljeni nastavnici, studenti i kolegiji
+
+Istom šifrom u demu su zaštićene uloge administratora i prodekana. Administrator, prodekan i mentor imaju dva odvojena područja rada, Praksa i karijere te Ocjenjivanje i vrednovanje, a prebacuju se preko profila.
 
 Prava aplikacija te datoteke ne učitava i modul nema tablica u bazi.
