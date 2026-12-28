@@ -55,6 +55,8 @@ async function PDF({ font = 'data/pdf-font.json', foot: hasFoot = true, lang = '
       if (img) { imgs.push(img); const k = 72, r = Math.min(img.w, img.h); ops.push(`q ${W - M - k} ${H - 16 - k} ${k} ${k} re W n ${(k * img.w / r).toFixed(1)} 0 0 ${(k * img.h / r).toFixed(1)} ${(W - M - k - (k * img.w / r - k) / 2).toFixed(1)} ${(H - 16 - k - (k * img.h / r - k) / 2).toFixed(1)} cm /I${imgs.length} Do Q`); }
       y = H - 22; const w = W - 2 * M - (img ? 90 : 0); api.text(t, { s: 20, b: true, c: [255, 255, 255], gap: 0, w }); api.text(sub, { s: 9.5, c: [214, 236, 200], gap: 0, w }); y = Math.min(y, H - hh) - 14; return api;
     },
+    /* fotografije u redovima iste visine */
+    pics(l, hh = 128) { const mw = W - 2 * M; let x = 0, on = false; for (const im of l) { const w = Math.min(im.w * hh / im.h, mw); if (!on || x + w > mw) { if (y - hh - 6 < MB) page(); y -= hh + (on ? 6 : 0); x = 0; on = true; } api.img(im, M + x, H - y - hh, w, w * im.h / im.w); x += w + 6; } if (on) y -= 6; return api; },
     table(headRow, rows, ws) {
       const tot = sum(ws), cw = ws.map(w => w / tot * (W - 2 * M));
       const row = (r, b) => { const ls = r.map((c, i) => wrap(c, 8, b, cw[i] - 6)), hh = Math.max(...ls.map(l => l.length)) * 10.5 + 5; if (y - hh < MB) { page(); if (!b) row(headRow, true); } if (b) ops.push(`${col([229, 243, 214])} rg ${M} ${(y - hh).toFixed(1)} ${W - 2 * M} ${hh.toFixed(1)} re f`); let x = M; ls.forEach((l, i) => { l.forEach((t, k) => t && ops.push(`BT /${b ? 'B' : 'R'} 8 Tf ${col([35, 45, 40])} rg ${(x + 3).toFixed(1)} ${(y - 9.5 - k * 10.5).toFixed(1)} Td <${hex(t, b)}> Tj ET`)); x += cw[i]; }); y -= hh; ops.push(`${col([220, 228, 215])} RG .5 w ${M} ${y.toFixed(1)} m ${W - M} ${y.toFixed(1)} l S`); };

@@ -49,7 +49,8 @@ Stalni dijelovi i stručni pojmovi prevode se iz `public/js/rjecnik.js` (hrvatsk
 ## Dnevnici iz Worda, podsjetnici i zaključivanje
 
 - `public/js/dnevnici.js`: uvoz ispunjenih obrazaca dnevnika (ZIP, .docx ili PDF s tekstom). Dokumenti se čitaju u pregledniku administratora. Student bez računa vodi se pod oznakom `p-<prijava>`, a dnevnik postaje njegov čim se prijava poveže s računom (okidač `prk_vlasnik`).
-- `public/js/podsjetnici.js`: tko kasni i podsjetnici jednim dodirom (`kompas_podsjeti`), zatim uvjeti za završetak, popis za evidenciju, arhiva dnevnika i novi semestar.
+- `public/js/podsjetnici.js`: tko kasni i podsjetnici jednim dodirom (`kompas_podsjeti`), zatim uvjeti za završetak, popis za evidenciju i novi semestar.
+- `public/js/arhiva.js`: arhiva dnevnika po akademskoj godini i semestru za mentora (svoji studenti), prodekana i administratora (svi). Dnevnik ulazi u arhivu kad je praksa završena ili kad se otvori novi semestar, a nijedan zapis ne čeka pregled. Odobrene zapise završene prakse baza zaključava (`app.arhiva`), a samo ih administrator može vratiti na ispravak. Za semestar se preuzima ZIP s PDF-ovima i popis u Excelu.
 - `public/js/dokumenti.js`: pravilnici, upute i obrasci u privatnom spremniku `dokumenti`. Vidi ih samo uloga kojoj su namijenjeni.
 - `public/js/kopija.js`: vraćanje iz sigurnosne kopije (`kompas_vrati`), samo glavni administrator.
 - `public/js/push.js` i `public/sw.js`: obavijesti na uređaju kad je aplikacija zatvorena. Baza nakon svake nove obavijesti zove funkciju `api` (`pg_net`), a ona šalje šifriranu poruku (`push.ts`). Ključ poslužitelja nastaje sam pri prvoj upotrebi i ostaje u tablici `app.setup`.
