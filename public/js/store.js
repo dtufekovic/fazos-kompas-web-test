@@ -39,7 +39,7 @@ async function googleBack() {
   try { const r = await http('/auth/v1/token?grant_type=pkce', { auth: false, body: { auth_code: code, code_verifier: k.v } }); saveSes(r); SES.g = 1; mem.set('ses', SES); S.uid = SES.u; wipeMem(); await googleCheck(k.r); } catch (e) { saveSes(null); toast(e.message || 'Prijava Googleom nije uspjela.', 'err'); }
 }
 /* poznat račun ulazi, a novi dovršava registraciju */
-async function googleCheck(r) { const g = await api('google'); if (g.again) { toast('Od sada se prijavljujete Googleom. Još trenutak.'); S.gwait = true; return googleGo(''); } if (g.known) { S.gnew = null; return; } S.gnew = { email: g.email, name: g.name, prk: g.prk }; S.ui.role = g.prk ? 'student' : ROLES[r] ? r : ''; S.ui.reg = true; }
+async function googleCheck(r) { const g = await api('google'); if (g.again) { toast('Od sada se prijavljujete Googleom. Još trenutak.'); S.gwait = true; return googleGo(''); } if (g.known) { S.gnew = null; return; } S.gnew = { email: g.email, name: g.name, prk: g.prk }; S.ui.role = g.prk ? 'student' : ROLES[r] && !ROLES[r].o ? r : ''; S.ui.reg = true; }
 const api = (action, body = {}) => http('/functions/v1/api', { body: { action, ...body } });
 
 /* ---- baza: poslužitelj šalje samo ono što korisnik smije vidjeti ---- */
@@ -71,7 +71,7 @@ class ServerDB {
       full ||= !this.since || now() - this.lastFull > 180000;
       const r = await http('/rest/v1/rpc/kompas_pull', { body: full ? {} : { since: this.since } });
       if (r.me === null) { if (SES.g) { await googleCheck(); if (S.gnew) return changed(); } expired('Ovaj račun više ne postoji.'); }
-      this.since = r.now; S.dberr = ''; S.slow = false;
+      this.since = r.now; S.dberr = ''; if (S.ocj !== r.ocj) { S.ocj = r.ocj; changed(); } S.slow = false;
       if (full) { this.lastFull = now(); for (const c of COLS) { const keep = [...D[c]].filter(([id]) => this.busy.has(c + '/' + id)); D[c] = new Map(keep); } }
       const touched = new Set();
       for (const [c, id, v] of r.docs) { if (!D[c] || this.busy.has(c + '/' + id)) continue; if (!touched.has(c)) { D[c] = new Map(D[c]); touched.add(c); } if (v) D[c].set(id, { ...v, id }); else D[c].delete(id); }
@@ -90,9 +90,10 @@ const add = async (c, d, id = rid()) => { await put(c, id, d); return id; };
 /* ---- pokretanje ---- */
 let drawTimer = 0;
 const changed = () => { if (!drawTimer) drawTimer = requestAnimationFrame(() => { drawTimer = 0; draw(); }); };
-const wipeMem = () => { for (const c of COLS) D[c] = new Map(); DB.since = null; S.ready = false; };
+const wipeMem = () => { S.ocj = null; globalThis.oWipe?.(); for (const c of COLS) D[c] = new Map(); DB.since = null; S.ready = false; };
 async function boot() {
   S.mode = 'supa'; DB = new ServerDB();
+  const qd = !DEMO && location.hash.match(/^#d=([a-z0-9]{12})([a-z0-9]{6})$/); if (qd) { await loadScript('js/dolazak.js'); return dolStart(qd[1], qd[2]); } /* student je skenirao QR kod termina */
   if (DEMO) { await loadScript('js/demo.js'); await demoBoot(); const t = async () => { if (SES) await DB.pull(); setTimeout(t, 4000); }; return void t(); }
   api('status').then(r => { S.cap.sample = r.ai ? askAi() : null; S.cap.mail = !!r.mail; changed(); }).catch(() => { });
   fetch(CFG.url + '/auth/v1/settings', { headers: { apikey: CFG.key } }).then(r => r.json()).then(r => { S.cap.google = !!r?.external?.google; changed(); }).catch(() => { });
@@ -105,7 +106,7 @@ async function boot() {
 }
 async function signIn(email, password) {
   let r; try { r = await http('/auth/v1/token?grant_type=password', { auth: false, body: { email, password } }); } catch (e) { fail(e.code === 'invalid_credentials' ? 'E-mail ili lozinka nisu ispravni.' : e.code === 'over_request_rate_limit' ? 'Previše pokušaja. Pričekajte nekoliko minuta.' : e.message); }
-  SES = null; saveSes(r); wipeMem(); S.uid = r.user.id; S.ui = {}; S.p = {}; S.route = 'ploca'; if (location.hash.length > 1) history.replaceState(null, '', location.pathname); await DB.pull(true); if (S.dberr) fail(S.dberr); if (act(me())) audit('Prijava u sustav', 'Uspješno'); tuSam(); scrollTo(0, 0);
+  SES = null; saveSes(r); wipeMem(); S.uid = r.user.id; S.ui = {}; S.p = {}; S.route = 'ploca'; if (location.hash.length > 1) history.replaceState(null, '', location.pathname); await DB.pull(true); if (S.dberr) fail(S.dberr); if (act(me()) && role() !== 'nastavnik') audit('Prijava u sustav', 'Uspješno'); tuSam(); scrollTo(0, 0);
 }
 /* zadnji ulazak, vidi ga samo administrator */
 const tuSam = () => { if (SES && me()) pushCheck(); if (SES && me() && !DEMO) http('/rest/v1/rpc/kompas_tu', { body: {} }).catch(() => { }); };

@@ -56,18 +56,16 @@ Stalni dijelovi i stručni pojmovi prevode se iz `public/js/rjecnik.js` (hrvatsk
 - `public/js/push.js` i `public/sw.js`: obavijesti na uređaju kad je aplikacija zatvorena. Baza nakon svake nove obavijesti zove funkciju `api` (`pg_net`), a ona šalje šifriranu poruku (`push.ts`). Ključ poslužitelja nastaje sam pri prvoj upotrebi i ostaje u tablici `app.setup`.
 - `public/js/push.js` sadrži i broj mobitela: obavezan je pri registraciji, a brojeve i e-mailove svih korisnika vidi samo administrator.
 
-## Ocjenjivanje i vrednovanje (samo u demu)
+## Ocjenjivanje i vrednovanje
 
-Prijedlog modula za nastavnike nalazi se na `/demo` i radi samo s izmišljenim podacima. Ulaz traži šifru; u kodu je samo njezin sažetak, a datoteke `public/js/ocjene*.js` učitavaju se tek nakon ispravne šifre. Šifra odvaja modul od ostatka dema, ali nije zaštita podataka jer je kod javan, pa se u demo ne smiju učitavati stvarni popisi studenata. Uneseno ostaje u kartici preglednika i ne šalje se na poslužitelj.
+Modul za nastavnike ima zaseban ulaz na dnu početne stranice i zasebno područje na profilu administratora i prodekana. Studenti u njega nemaju pristup. Podaci stoje u nedostupnoj shemi `ocj` (migracija 27), a do njih se dolazi samo preko funkcija `ocj_*` koje provjeravaju svaki upis.
 
-- `public/js/ocjene-racun.js`: bodovanje po prijedlogu Pravilnika, kalendar i raspodjela sati, bez ovisnosti o zaslonu
-- `public/js/ocjene.js`, `ocjene-bodovi.js`, `ocjene-izvj.js`: kolegiji, dolasci, bodovi, izvještaji, pravila
-- `public/js/ocjene-uvoz.js`: čitanje izvedbenog plana, rasporeda, nastavnog kalendara i popisa studenata
-- `public/js/ocjene-osoblje.js`: nastavnici po smjerovima, tko kasni s upisom i opomene prodekana
-- `public/js/ocjene-prijava.js`: registracija nastavnika službenim e-mailom i odobravanje
-- `public/js/ocjene-qr.js`, `public/js/dolazak.js`: QR prijava dolaska. Kod vrijedi za jedan termin i samo dok je prijava otvorena. U demu poruke idu izravno između mobitela i zaslona nastavnika (Supabase Realtime, bez spremanja), a mobitel šalje samo sažetak imena i JMBAG-a.
-- `public/js/ocjene-demo.js`: izmišljeni nastavnici, studenti i kolegiji
+- **Nastavnik** se registrira službenom adresom i lozinkom, bez Googlea. Adresu potvrđuje kodom iz e-maila, a pristup odobrava administrator i povezuje ga s osobom iz izvedbenog plana. Vidi i upisuje samo svoje kolegije; suradnik samo svoju vrstu nastave.
+- **Administrator** uvozi plan, kalendar, rasporede i studente, mijenja nastavnike, pravila i rokove. Ocjene ne upisuje.
+- **Prodekan za nastavu** vidi sve i šalje opomene. Radnim danom ujutro dobiva obavijest tko od registriranih nastavnika kasni s dolascima (`pg_cron`, `ocj-kasni`).
+- **Studenti iz stručne prakse** dobivaju obvezne kolegije prema razini, smjeru, godini i načinu studiranja (`ocj_iz_prakse`). Ponavljanje dodaje samo ono što nedostaje. Neispravan JMBAG dobiva privremenu oznaku `BEZ-…` dok ga administrator ne ispravi (`ocj_jmbag`), a dolasci i ocjene ostaju.
+- **QR prijava dolaska** otvara se samo na dan nastave. Student nema račun: skenira kod i upisuje ime, prezime i JMBAG, a podudaranje provjerava baza.
 
-Istom šifrom u demu su zaštićene uloge administratora i prodekana. Administrator, prodekan i mentor imaju dva odvojena područja rada, Praksa i karijere te Ocjenjivanje i vrednovanje, a prebacuju se preko profila.
+Datoteke: `public/js/ocjene-racun.js` (bodovanje po Pravilniku), `ocjene.js`, `ocjene-bodovi.js`, `ocjene-izvj.js` (ekrani i izvještaji), `ocjene-uvoz.js` (čitanje plana, rasporeda, kalendara i popisa), `ocjene-osoblje.js` (nastavnici, kašnjenja, opomene), `ocjene-prijava.js` (registracije), `ocjene-qr.js` i `dolazak.js` (QR), `ocjene-baza.js` (veza s bazom), `podrucja.js` (dva područja rada).
 
-Prava aplikacija te datoteke ne učitava i modul nema tablica u bazi.
+Isti modul postoji i u demu s izmišljenim podacima (`ocjene-demo.js`), iza šifre. U kodu je samo njezin sažetak. Šifra odvaja modul od ostatka dema, ali nije zaštita podataka, pa se u demo ne učitavaju stvarni popisi. Istom šifrom u demu su zaštićene uloge administratora i prodekana.

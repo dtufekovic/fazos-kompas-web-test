@@ -18,11 +18,29 @@ async function googleUser(req: Request) {
   const g = u?.identities?.find((i: any) => i.provider === "google" && String(i.identity_data?.email ?? "").toLowerCase() === mail && i.identity_data?.email_verified !== false);
   return u && mail && g ? { u, mail, name: s(g.identity_data?.full_name ?? g.identity_data?.name, 100) } : null;
 }
+// kod za potvrdu službene adrese nastavnika; u bazi stoji samo otisak
+const otisak = async (uid: string, kod: string) => { const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]); return [...new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(`${uid}|${kod}`)))].map((x) => x.toString(16).padStart(2, "0")).join(""); };
+async function posaljiKod(uid: string): Promise<{ ok: boolean; bez?: boolean; m?: string }> {
+  const kod = String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000), { data: to, error } = await admin.rpc("ocj_kod", { u: uid, otisak: await otisak(uid, kod) });
+  if (error) return { ok: false, m: error.code === "P0001" ? error.message : "Kod nije poslan. Pokušajte ponovno." };
+  if (!to) return { ok: true };
+  const err = mailOn() ? await sendMail(to, `${kod} je vaš kod za FAZOS KOMPAS`, "Potvrdite službeni e-mail", `Vaš kod je ${kod}\n\nUpišite ga na stranici na kojoj ste se registrirali kao nastavnik. Vrijedi 30 minuta. Nakon potvrde administrator odobrava pristup vašim kolegijima.\n\nAko se niste registrirali vi, zanemarite ovu poruku i nikome ne dajte kod.`, "Poruku ste dobili jer se netko registrirao ovom adresom kao nastavnik.", false) : "x";
+  if (!err) return { ok: true };
+  await admin.rpc("ocj_bez_koda", { u: uid }); return { ok: true, bez: true };
+}
+async function kod(req: Request, b: any) {
+  const { data } = await admin.auth.getUser((req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "")), u = data?.user; if (!u) return bad("Prijavite se ponovno.", 401);
+  if (b.kod === undefined) { const r = await posaljiKod(u.id); return r.ok ? out({ ok: true, bez: !!r.bez }) : bad(r.m!, 429); }
+  const { data: ok, error } = await admin.rpc("ocj_kod_potvrdi", { u: u.id, otisak: await otisak(u.id, s(b.kod, 10)) });
+  return error ? bad(error.code === "P0001" ? error.message : "Provjera nije uspjela. Pokušajte ponovno.") : out({ ok: ok === true });
+}
 const secret = () => [...crypto.getRandomValues(new Uint8Array(32))].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 async function google(req: Request, b: any) {
   const g = await googleUser(req);
   if (!g) return bad("Prijava Googleom nije uspjela. Pokušajte ponovno.", 401);
+  // nastavnici ulaze samo službenim e-mailom i lozinkom
+  if ((await admin.rpc("ocj_nastavnik", { u: g.u.id })).data === true) return bad("Nastavnici se prijavljuju službenim e-mailom i lozinkom. Prijava Googleom za njih nije dostupna.", 403);
   // račun je prije izrađen lozinkom, a mail tada nije bio provjeren: ta lozinka i stare prijave prestaju vrijediti
   if (g.u.identities!.some((i: any) => i.provider === "email") && !g.u.app_metadata?.google_ok) {
     const { error } = await admin.auth.admin.updateUserById(g.u.id, { password: secret(), app_metadata: { google_ok: true } });
@@ -47,6 +65,7 @@ async function welcome(uid: string, to: string) {
 
 async function register(req: Request, b: any) {
   if (b.web2) return bad("Registracija nije uspjela.");
+  if (b.role === "nastavnik" && b.google === true) return bad("Nastavnici se registriraju službenim e-mailom i lozinkom, bez Googlea.");
   const g = b.google === true ? await googleUser(req) : null;
   if (b.google === true && !g) return bad("Prijava Googleom je istekla. Pokušajte ponovno.", 401);
   const role = s(b.role, 20), email = g ? g.mail : s(b.email, 160).toLowerCase(), password = String(b.password ?? ""), name = s(b.name, 100).replace(/\s+/g, " ");
@@ -84,6 +103,7 @@ async function register(req: Request, b: any) {
   }
   const r = await admin.rpc("kompas_register", { uid: data.user.id, p });
   if (r.error) { await admin.auth.admin.deleteUser(data.user.id); if (r.error.code !== "P0001") console.error("register", r.error.message); return bad(r.error.code === "P0001" ? r.error.message : "Registracija nije uspjela."); }
+  if (role === "nastavnik") await posaljiKod(data.user.id);
   return out(r.data);
 }
 
@@ -230,7 +250,7 @@ async function mail(req: Request, b: any) {
   // adresa se uzima iz računa, ne iz zahtjeva
   const { data: t } = await admin.auth.admin.getUserById(s(b.target, 60)), to = t?.user?.email;
   if (!to) return bad("Račun ne postoji.", 404);
-  const err = await sendMail(to, subject, title, text);
+  const err = await sendMail(to, subject, title, text, undefined, b.proj !== false);
   return err ? bad(err, 502) : out({ ok: true });
 }
 
@@ -286,6 +306,7 @@ Deno.serve(async (req) => {
     const b = await req.json();
     if (b.action === "status") return out({ ai: !!Deno.env.get("ANTHROPIC_API_KEY"), mail: mailOn() });
     if (b.action === "register") return await register(req, b);
+    if (b.action === "kod") return await kod(req, b);
     if (b.action === "google") return await google(req, b);
     if (b.action === "erase") return await erase(req, b);
     if (b.action === "reset") return await reset(req, b);

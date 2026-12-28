@@ -5,6 +5,7 @@ const ROLES = {
   student: { l: 'Student', i: 'cap', d: 'Izgradi profil, pronađi praksu i pripremi se za prvi posao.' },
   employer: { l: 'Poslodavac', i: 'building', d: 'Pronađi talente, upravljaj oglasima i vodi kandidatov put.' },
   mentor: { l: 'Mentor', i: 'book', d: 'Prati stručnu praksu, odobravaj zapise i usmjeravaj studente.' },
+  nastavnik: { l: 'Nastavnik', i: 'chart', o: 1, d: '' },
   alumni: { l: 'Alumni', i: 'people', d: 'Razvijaj karijeru, traži posao i podrži nove generacije.' },
   admin: { l: 'Administrator', i: 'gear', d: 'Upravljaj sustavom, privolama i analitikom fakulteta.' },
   advisor: { l: 'Karijerni savjetnik', i: 'target', d: 'Prepoznaj studente kojima treba podrška i predloži intervencije.' }
@@ -22,6 +23,7 @@ const VIEWS = {
   mentorstva: ['Prakse i mentorstva', 'people'], sustav: ['Upravljanje sustavom', 'gear'], intervencije: ['Intervencije', 'target'], objave: ['Obavijesti', 'bell'], dokumenti: ['Dokumenti', 'file'], arhiva: ['Arhiva dnevnika', 'folder']
 };
 const NAV = {
+  nastavnik: ['ploca'],
   student: ['ploca', 'praksa', 'poslovi', 'poruke', 'objave', 'dnevnik', 'plan', 'cv', 'pisma', 'prijave', 'profil', 'poslodavci', 'ai', 'razgovori', 'passport', 'mentorstva', 'dogadaji', 'zajednica', 'dokumenti', 'privatnost'],
   alumni: ['ploca', 'poslovi', 'cv', 'poruke', 'objave', 'plan', 'pisma', 'prijave', 'profil', 'poslodavci', 'ai', 'razgovori', 'passport', 'mentorstva', 'dogadaji', 'zajednica', 'dokumenti', 'privatnost'],
   employer: ['ploca', 'praksa', 'radar', 'pipeline', 'poruke', 'objave', 'oglasi', 'razgovori', 'dogadaji', 'tvrtka', 'dokumenti', 'analitika', 'privatnost'],
