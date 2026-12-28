@@ -2,6 +2,7 @@
 /* Crtanje stranice i pokretanje. */
 function draw() {
   const root = $('#root'), u = me();
+  if (DEMO && globalThis.ocjDraw?.(root)) return drawModal(); /* modul Ocjenjivanje, zasad samo u demu */
   if (S.ank) { document.body.classList.remove('in'); paint(root, ankPublic()); return drawModal(); }
   if (S.gnew) { document.body.classList.remove('in'); paint(root, S.ui.role ? authView(S.ui.role) : loginView()); return drawModal(); }
   if (SES && !S.ready) return paint(root, h`<div class="splash"><img src="data/fazos-mark.svg" width="41" height="82" alt=""><b>FAZOS KOMPAS</b><p>${S.dberr || (S.slow ? 'Baza još ne odgovara. Provjerite internetsku vezu.' : 'Učitavam podatke…')}</p>${(S.slow || S.dberr) && h`<div class="acts">${btn('retry', 'Pokušaj ponovno', { cls: 'pri' })}${btn('logout', 'Odjava')}</div>`}</div>`);

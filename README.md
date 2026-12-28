@@ -55,3 +55,14 @@ Stalni dijelovi i stručni pojmovi prevode se iz `public/js/rjecnik.js` (hrvatsk
 - `public/js/kopija.js`: vraćanje iz sigurnosne kopije (`kompas_vrati`), samo glavni administrator.
 - `public/js/push.js` i `public/sw.js`: obavijesti na uređaju kad je aplikacija zatvorena. Baza nakon svake nove obavijesti zove funkciju `api` (`pg_net`), a ona šalje šifriranu poruku (`push.ts`). Ključ poslužitelja nastaje sam pri prvoj upotrebi i ostaje u tablici `app.setup`.
 - `public/js/push.js` sadrži i broj mobitela: obavezan je pri registraciji, a brojeve i e-mailove svih korisnika vidi samo administrator.
+
+## Ocjenjivanje i vrednovanje (samo u demu)
+
+Prijedlog modula za nastavnike nalazi se na `/demo` i radi samo s izmišljenim podacima. Ulaz traži šifru; u kodu je samo njezin sažetak, a datoteke `public/js/ocjene*.js` učitavaju se tek nakon ispravne šifre. Šifra odvaja modul od ostatka dema, ali nije zaštita podataka jer je kod javan, pa se u demo ne smiju učitavati stvarni popisi studenata. Uneseno ostaje u kartici preglednika i ne šalje se na poslužitelj.
+
+- `public/js/ocjene-racun.js`: bodovanje po prijedlogu Pravilnika, kalendar i raspodjela sati, bez ovisnosti o zaslonu
+- `public/js/ocjene.js`, `ocjene-bodovi.js`, `ocjene-izvj.js`: kolegiji, dolasci, bodovi, izvještaji, pravila
+- `public/js/ocjene-uvoz.js`: čitanje izvedbenog plana, rasporeda, nastavnog kalendara i popisa studenata
+- `public/js/ocjene-demo.js`: izmišljeni nastavnici, studenti i kolegiji
+
+Prava aplikacija te datoteke ne učitava i modul nema tablica u bazi.

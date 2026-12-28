@@ -5,13 +5,15 @@
 const NSQ = (n, t) => [...n.getElementsByTagNameNS('*', t)], NSC = (n, t) => [...n.children].filter(c => c.localName === t);
 const colN = r => [...String(r).replace(/\d+/g, '')].reduce((a, c) => a * 26 + c.charCodeAt(0) - 64, 0) - 1;
 const serDay = (n, y04) => { const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(n + (y04 ? 1462 : 0)) * 864e5); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; };
-async function readXlsx(buf) {
+async function readXlsx(buf, o = {}) { /* o.clean: bez precrtanog teksta */
+  const cut = r => o.clean && r && NSQ(r, 'strike').some(x => !/^(0|false)$/.test(x.getAttribute('val') || '1'));
   await loadScript('vendor/jszip.min.js'); let z; try { z = await JSZip.loadAsync(buf); } catch { fail('Datoteka se ne može otvoriti. Spremite je u Excelu kao .xlsx i pokušajte ponovno.'); }
   const xml = async p => { const f = z.file(p); return f ? parseX(await f.async('string')) : null; }, wb = await xml('xl/workbook.xml'); if (!wb) fail('Ovo nije Excel tablica (.xlsx).');
   const rel = Object.fromEntries(NSQ(await xml('xl/_rels/workbook.xml.rels'), 'Relationship').map(r => [r.getAttribute('Id'), r.getAttribute('Target').replace(/^\/?(xl\/)?/, 'xl/')]));
-  const ss = await xml('xl/sharedStrings.xml'), sst = ss ? NSQ(ss, 'si').map(si => NSQ(si, 't').filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join('')) : [];
+  const ss = await xml('xl/sharedStrings.xml'), sst = ss ? NSQ(ss, 'si').map(si => NSQ(si, 't').filter(t => t.parentNode.localName !== 'rPh' && !(t.parentNode.localName === 'r' && cut(t.parentNode))).map(t => t.textContent).join('')) : [];
   const st = await xml('xl/styles.xml'), fm = st ? Object.fromEntries(NSQ(st, 'numFmt').map(f => [f.getAttribute('numFmtId'), f.getAttribute('formatCode')])) : {}, xf = st ? NSQ(st, 'cellXfs').flatMap(x => NSC(x, 'xf')) : [];
   const isD = xf.map(x => { const i = +x.getAttribute('numFmtId'), c = fm[i]; return c ? /[dy]/i.test(c.replace(/"[^"]*"|\[[^\]]*\]|\\./g, '')) && !/general/i.test(c) : (i >= 14 && i <= 17) || i === 22 || (i >= 27 && i <= 36) || (i >= 50 && i <= 58); });
+  const fnt = st && o.clean ? NSQ(st, 'fonts').flatMap(x => NSC(x, 'font')).map(cut) : [], isX = xf.map(x => !!fnt[+x.getAttribute('fontId')]);
   const y04 = /^(1|true)$/.test(NSQ(wb, 'workbookPr')[0]?.getAttribute('date1904') || ''), out = [];
   for (const s of NSQ(wb, 'sheet')) {
     if (/hidden/i.test(s.getAttribute('state') || '')) continue;
@@ -19,7 +21,7 @@ async function readXlsx(buf) {
     for (const [k, r] of NSQ(x, 'row').entries()) {
       const ri = (+r.getAttribute('r') || k + 1) - 1; if (ri > 5000) break; const a = rows[ri] = [];
       NSC(r, 'c').forEach((c, j) => {
-        const i = c.getAttribute('r') ? colN(c.getAttribute('r')) : j, t = c.getAttribute('t'), v = NSC(c, 'v')[0]?.textContent ?? ''; if (i > 200) return;
+        const i = c.getAttribute('r') ? colN(c.getAttribute('r')) : j, t = c.getAttribute('t'), v = NSC(c, 'v')[0]?.textContent ?? ''; if (i > 200 || isX[+c.getAttribute('s') || 0]) return;
         if (t === 's') a[i] = { s: sst[+v] ?? '' }; else if (t === 'inlineStr') a[i] = { s: NSQ(c, 't').map(q => q.textContent).join('') };
         else if (t === 'str' || t === 'd') a[i] = { s: v }; else if (t === 'e' || v === '') return; else if (t === 'b') a[i] = { s: v === '1' ? 'da' : 'ne' };
         else { const n = Number(v); a[i] = isD[+c.getAttribute('s') || 0] && n > 0 ? { s: serDay(n, y04), d: 1 } : { s: Number.isInteger(n) ? n.toFixed(0) : String(n), n: 1 }; }
