@@ -38,3 +38,10 @@ U ovaj repozitorij ne stavljajte prijave studenata, potpisane uputnice ni ključ
 ## Životopis na engleskom i njemačkom
 
 Stalni dijelovi i stručni pojmovi prevode se iz `public/js/rjecnik.js` (hrvatski | engleski | njemački, oblik `a/b` za muški i ženski rod). Slobodan tekst je prijedlog (AI ili prevoditelj u pregledniku) koji korisnik mora potvrditi prije preuzimanja (`public/js/prijevod.js`).
+
+## Ovlasti i obavijesti
+
+- `public/js/ovlasti.js`: upravljanje računom (podaci, e-mail za prijavu, blokada), privremena lozinka koju osoba mora zamijeniti, suradnik administratora, zamjena mentora i preuzimanje uputnica.
+- `public/js/objave.js`: obavijesti fakulteta (administrator, odabrana skupina) i mentora (samo njegovi studenti), s plakatom, PDF-om i brojem pročitanih.
+- Izdane uputnice i PDF prilozi stoje u privatnim spremnicima `uputnice` i `prilozi`. Preuzimaju se samo preko funkcije `api`, nakon provjere prava u bazi.
+

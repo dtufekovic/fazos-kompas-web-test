@@ -7,6 +7,7 @@ function draw() {
   if (SES && !S.ready) return paint(root, h`<div class="splash"><img src="data/fazos-mark.svg" width="41" height="82" alt=""><b>FAZOS KOMPAS</b><p>${S.dberr || (S.slow ? 'Baza još ne odgovara. Provjerite internetsku vezu.' : 'Učitavam podatke…')}</p>${(S.slow || S.dberr) && h`<div class="acts">${btn('retry', 'Pokušaj ponovno', { cls: 'pri' })}${btn('logout', 'Odjava')}</div>`}</div>`);
   if (u && S.ready) plUse(u);
   if (!SES || !u) { document.body.classList.remove('in'); paint(root, DEMO ? typeof demoHome === 'function' && demoHome() || '' : loginView()); return drawModal(); }
+  if (u.stop || u.tmp && !SES.g) { document.body.classList.remove('in'); paint(root, u.stop ? stopView(u) : tmpView(u)); return drawModal(); }
   if (!act(u)) { document.body.classList.remove('in'); paint(root, waitView(u)); return drawModal(); }
   if (!NAV[u.role].includes(S.route)) S.route = 'ploca';
   document.body.classList.add('in');

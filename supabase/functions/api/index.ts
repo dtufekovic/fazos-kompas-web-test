@@ -1,4 +1,4 @@
-// FAZOS KOMPAS: registracija, prijava Googleom, brisanje računa, nova lozinka, predložak uputnice, e-mail, ankete i AI.
+// FAZOS KOMPAS: registracija, prijava Googleom, brisanje računa, lozinke i mail za prijavu, uputnice, prilozi obavijesti, e-mail, ankete i AI.
 // Provjera prijave radi se ovdje jer registracija mora raditi i bez prijave.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { mailOn, sendMail, welcomeOf } from "./mail.ts";
@@ -93,19 +93,103 @@ async function erase(req: Request, b: any) {
   if (!data) return bad("Račun ne postoji.", 404);
   const { data: files } = await admin.storage.from("slike").list(target, { limit: 1000 });
   if (files?.length) await admin.storage.from("slike").remove(files.map((f: any) => `${target}/${f.name}`));
+  const { data: pdfs } = await admin.storage.from("prilozi").list(target, { limit: 1000 });
+  if (pdfs?.length) await admin.storage.from("prilozi").remove(pdfs.map((f: any) => `${target}/${f.name}`));
+  await sweepUp().catch((e) => console.error("sweep", e?.message));
   const d = await admin.auth.admin.deleteUser(target);
   if (d.error) { console.error("deleteUser", d.error.message); return bad("Podaci su obrisani, ali prijava nije. Pokušajte ponovno."); }
   return out({ ok: true });
 }
 
+const chief = async (req: Request) => (await caller(req).rpc("kompas_chief")).data === true;
 async function reset(req: Request, b: any) {
-  const { data } = await caller(req).rpc("kompas_admin");
-  if (data !== true) return bad("Samo administrator može postaviti novu lozinku.", 403);
-  const abc = "abcdefghjkmnpqrstuvwxyz23456789", r = crypto.getRandomValues(new Uint8Array(12));
+  if (!await chief(req)) return bad("Samo glavni administrator može postaviti novu lozinku.", 403);
+  const abc = "abcdefghjkmnpqrstuvwxyz23456789", r = crypto.getRandomValues(new Uint8Array(12)), target = s(b.target, 60);
   const password = [...r].map((x) => abc[x % abc.length]).join("").replace(/(.{4})(?=.)/g, "$1-");
-  const { error } = await admin.auth.admin.updateUserById(s(b.target, 60), { password });
+  const { error } = await admin.auth.admin.updateUserById(target, { password });
   if (error) { console.error("reset", error.message); return bad("Nova lozinka nije postavljena."); }
+  // osoba je mora promijeniti pri prvoj prijavi
+  await admin.rpc("kompas_tmp", { uid: target, v: true });
   return out({ password });
+}
+
+// zamjena privremene lozinke vlastitom; mijenja se u ime prijavljene osobe
+async function novaLozinka(req: Request, b: any) {
+  const Authorization = req.headers.get("Authorization") ?? "", { data } = await admin.auth.getUser(Authorization.replace(/^Bearer\s+/i, "")), u = data?.user, password = String(b.password ?? "");
+  if (!u) return bad("Prijavite se ponovno.", 401);
+  if (password.length < 8 || password.length > 72) return bad("Lozinka mora imati od 8 do 72 znaka.");
+  const r = await fetch(`${URL_}/auth/v1/user`, { method: "PUT", headers: { apikey: Deno.env.get("SUPABASE_ANON_KEY")!, Authorization, "Content-Type": "application/json" }, body: JSON.stringify({ password }) });
+  if (!r.ok) { const j = await r.json().catch(() => null), c = j?.error_code ?? j?.code; if (c !== "same_password" && c !== "weak_password") console.error("password", r.status, c); return bad(c === "same_password" ? "Nova lozinka mora biti drugačija od privremene." : c === "weak_password" ? "Lozinka je preslaba. Odaberite dužu." : "Lozinka nije promijenjena. Pokušajte ponovno."); }
+  await admin.rpc("kompas_tmp", { uid: u.id, v: false });
+  return out({ ok: true });
+}
+
+// ispravak maila za prijavu; račun povezan s Googleom prijavljuje se Google mailom
+async function promijeniMail(req: Request, b: any) {
+  if (!await chief(req)) return bad("Samo glavni administrator može promijeniti e-mail za prijavu.", 403);
+  const email = s(b.email, 160).toLowerCase(), target = s(b.target, 60);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return bad("E-mail adresa nije ispravna.");
+  const { data } = await admin.auth.admin.getUserById(target), u = data?.user;
+  if (!u) return bad("Račun ne postoji.", 404);
+  if (u.identities?.some((i: any) => i.provider === "google")) return bad("Ova osoba se prijavljuje Googleom, pa se e-mail za prijavu ne može promijeniti.");
+  if (String(u.email).toLowerCase() === email) return out({ ok: true, email });
+  const { error } = await admin.auth.admin.updateUserById(target, { email, email_confirm: true });
+  if (error) { if (/already|exists|registered/i.test(error.message)) return bad("Drugi račun već koristi taj e-mail."); console.error("email", error.message); return bad("E-mail nije promijenjen. Pokušajte ponovno."); }
+  return out({ ok: true, email });
+}
+
+const from64 = (t: unknown) => { try { return Uint8Array.from(atob(String(t ?? "")), (c) => c.charCodeAt(0)); } catch { return new Uint8Array(); } };
+// izdane uputnice: sprema ih administrator pri izradi, a preuzimaju mentor studenta i poslodavac kod kojeg je student
+async function sweepUp() {
+  const box = admin.storage.from("uputnice");
+  for (let offset = 0; offset < 5000; offset += 1000) {
+    const { data: l } = await box.list("", { limit: 1000, offset }); if (!l?.length) return;
+    const ids = l.map((f: any) => f.name.replace(/\.docx$/, "")), { data: live, error } = await admin.rpc("kompas_zivi", { ids }); if (error) return;
+    const dead = ids.filter((i: string) => !live.includes(i)); if (dead.length) await box.remove(dead.map((i: string) => i + ".docx"));
+    if (l.length < 1000) return;
+  }
+}
+async function uputnica(req: Request, b: any) {
+  const box = admin.storage.from("uputnice"), id = s(b.id, 160);
+  if (b.op) {
+    const { data } = await caller(req).rpc("kompas_admin"); if (data !== true) return bad("Uputnice izdaje samo administrator.", 403);
+    if (b.op === "sweep") { await sweepUp(); return out({ ok: true }); }
+    const u = from64(b.data), { data: live } = await admin.rpc("kompas_zivi", { ids: [id] });
+    if (!live?.length) return bad("Prijava više ne postoji.", 404);
+    if (u[0] !== 0x50 || u[1] !== 0x4b || u.length > 3400000) return bad("Uputnica nije ispravna ili je veća od 3 MB.");
+    const { error } = await box.upload(`${id}.docx`, u, { upsert: true, contentType: TPL.docx[2] });
+    if (error) { console.error("uputnica", error.message); return bad("Uputnica nije spremljena. Pokušajte ponovno.", 502); }
+    const r = await admin.rpc("kompas_uputnica_set", { i: id, day: s(b.day, 10) });
+    return r.data === true ? out({ ok: true }) : bad("Uputnica nije spremljena. Pokušajte ponovno.", 502);
+  }
+  const { data: name } = await caller(req).rpc("kompas_uputnica", { i: id });
+  if (!name) return bad("Uputnica još nije izdana ili vam nije dostupna.", 403);
+  const { data: f } = await box.download(`${id}.docx`);
+  return f ? out({ name, data: to64(new Uint8Array(await f.arrayBuffer())) }) : bad("Uputnica nije pronađena. Javite se koordinatoru prakse.", 404);
+}
+
+// PDF uz obavijest: sprema ga autor, a otvara ga samo onaj kome je obavijest namijenjena
+async function prilog(req: Request, b: any) {
+  const box = admin.storage.from("prilozi"), me = caller(req);
+  if (b.op) {
+    const { data: smije } = await me.rpc("kompas_objavljuje"); if (smije !== true) return bad("Nemate dopuštenje za ovu promjenu.", 403);
+    if (b.op === "save") {
+      const u = from64(b.data), { data } = await admin.auth.getUser((req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, ""));
+      if (!data?.user) return bad("Prijavite se ponovno.", 401);
+      if (String.fromCharCode(...u.subarray(0, 4)) !== "%PDF" || u.length > 4000000) return bad("Prilog mora biti PDF do 4 MB.");
+      const path = `${data.user.id}/${secret().slice(0, 24)}.pdf`, { error } = await box.upload(path, u, { upsert: false, contentType: "application/pdf" });
+      if (error) { console.error("prilog", error.message); return bad("Prilog nije spremljen. Pokušajte ponovno.", 502); }
+      return out({ path });
+    }
+    // briše se samo prilog koji više nijedna obavijest ne koristi
+    const path = s(b.path, 200), { data: used } = await admin.rpc("kompas_prilog_ima", { p: path });
+    if (used === false && /^[0-9a-f-]{36}\/[0-9a-f]{24}\.pdf$/.test(path)) await box.remove([path]);
+    return out({ ok: true });
+  }
+  const { data: path } = await me.rpc("kompas_prilog", { i: s(b.id, 160) });
+  if (!path) return bad("Prilog nije dostupan.", 403);
+  const { data: f } = await box.download(path);
+  return f ? out({ data: to64(new Uint8Array(await f.arrayBuffer())) }) : bad("Prilog nije pronađen.", 404);
 }
 
 // e-mail: šalje samo administrator i samo na adresu postojećeg računa
@@ -142,6 +226,7 @@ async function predlozak(req: Request, b: any) {
   const { data } = await caller(req).rpc("kompas_admin");
   if (data !== true) return bad("Predložak uputnice vidi samo administrator.", 403);
   const box = admin.storage.from("predlosci"), t = TPL[String(b.kind ?? "")];
+  if (t && !await chief(req)) return bad("Potpis i predložak mijenja samo glavni administrator.", 403);
   if (t && b.data === null) await box.remove([t[0]]);
   else if (t) {
     let u: Uint8Array; try { u = Uint8Array.from(atob(String(b.data ?? "")), (c) => c.charCodeAt(0)); } catch { return bad("Datoteka nije ispravna."); }
@@ -176,6 +261,10 @@ Deno.serve(async (req) => {
     if (b.action === "google") return await google(req, b);
     if (b.action === "erase") return await erase(req, b);
     if (b.action === "reset") return await reset(req, b);
+    if (b.action === "lozinka") return await novaLozinka(req, b);
+    if (b.action === "email") return await promijeniMail(req, b);
+    if (b.action === "uputnica") return await uputnica(req, b);
+    if (b.action === "prilog") return await prilog(req, b);
     if (b.action === "predlozak") return await predlozak(req, b);
     if (b.action === "mail") return await mail(req, b);
     if (b.action === "anketa") return await anketa(req, b);

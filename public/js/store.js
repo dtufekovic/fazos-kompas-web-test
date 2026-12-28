@@ -2,7 +2,7 @@
 /* Podaci: trajna zajednička baza ili, kad je nema, spremanje u ovom pregledniku. */
 
 const COLS = ['users', 'employers', 'jobs', 'jobviews', 'applications', 'interviews', 'internships', 'logs', 'convos', 'messages', 'posts', 'comments', 'groups',
-  'events', 'bookings', 'mentorships', 'recs', 'interventions', 'views', 'audit', 'gdpr', 'notifs', 'saved', 'shares', 'passport', 'aichats', 'aiinterviews', 'outcomes', 'cvversions', 'privatno', 'praksa', 'settings', 'invites', 'termini', 'dolasci', 'ankete', 'odgovori', 'anklink', 'evaluacije'];
+  'events', 'bookings', 'mentorships', 'recs', 'interventions', 'views', 'audit', 'gdpr', 'notifs', 'saved', 'shares', 'passport', 'aichats', 'aiinterviews', 'outcomes', 'cvversions', 'privatno', 'praksa', 'settings', 'invites', 'termini', 'dolasci', 'ankete', 'odgovori', 'anklink', 'evaluacije', 'objave'];
 const D = Object.fromEntries(COLS.map(c => [c, new Map()]));
 const S = { mode: 'load', ready: false, uid: null, route: 'ploca', p: {}, ui: {}, me: null, owner: false, cap: {}, seen: new Set() };
 
@@ -99,14 +99,16 @@ async function boot() {
   await googleBack();
   if (S.gwait) return;
   if (SES && !S.gnew) { S.uid = SES.u; draw(); setTimeout(() => { if (!S.ready) { S.slow = true; changed(); } }, 10000); await DB.pull(true); }
-  draw();
+  draw(); tuSam();
   const tick = async () => { if (SES && (document.visibilityState === 'visible' || now() - S.tick > 30000)) { S.tick = now(); await DB.pull(); } setTimeout(tick, 5000); };
   S.tick = 0; tick(); addEventListener('focus', () => DB.pull());
 }
 async function signIn(email, password) {
   let r; try { r = await http('/auth/v1/token?grant_type=password', { auth: false, body: { email, password } }); } catch (e) { fail(e.code === 'invalid_credentials' ? 'E-mail ili lozinka nisu ispravni.' : e.code === 'over_request_rate_limit' ? 'Previše pokušaja. Pričekajte nekoliko minuta.' : e.message); }
-  SES = null; saveSes(r); wipeMem(); S.uid = r.user.id; S.ui = {}; S.p = {}; S.route = 'ploca'; if (location.hash.length > 1) history.replaceState(null, '', location.pathname); await DB.pull(true); if (S.dberr) fail(S.dberr); if (act(me())) audit('Prijava u sustav', 'Uspješno'); scrollTo(0, 0);
+  SES = null; saveSes(r); wipeMem(); S.uid = r.user.id; S.ui = {}; S.p = {}; S.route = 'ploca'; if (location.hash.length > 1) history.replaceState(null, '', location.pathname); await DB.pull(true); if (S.dberr) fail(S.dberr); if (act(me())) audit('Prijava u sustav', 'Uspješno'); tuSam(); scrollTo(0, 0);
 }
+/* zadnji ulazak, vidi ga samo administrator */
+const tuSam = () => { if (SES && me() && !DEMO) http('/rest/v1/rpc/kompas_tu', { body: {} }).catch(() => { }); };
 /* AI preko poslužitelja, da ključ ostane skriven */
 function askAi() {
   const f = async (input, o = {}) => { const r = await api('ai', { messages: typeof input === 'string' ? [{ role: 'user', content: input }] : input.map(m => ({ role: m.role, content: m.content })) }); o.onText?.({ text: r.text, delta: r.text }); return { text: r.text }; };
@@ -123,7 +125,7 @@ const me = () => one('users', S.uid);
 const role = () => me()?.role;
 const myEmp = () => one('employers', me()?.employerId);
 const isCand = u => u && (u.role === 'student' || u.role === 'alumni');
-const act = u => u && u.approved !== false;   // račun je odobrio administrator
+const act = u => u && u.approved !== false && !u.stop;   // račun je odobren i nije blokiran
 const consent = (u, k) => u?.consents?.[k] !== false;
 const nameOf = id => one('users', id)?.name || 'Obrisani korisnik';
 const empName = id => one('employers', id)?.name || 'Poslodavac';

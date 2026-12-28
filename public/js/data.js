@@ -10,7 +10,7 @@ const ROLES = {
   advisor: { l: 'Karijerni savjetnik', i: 'target', d: 'Prepoznaj studente kojima treba podrška i predloži intervencije.' }
 };
 /* prodekan je mentor kojem administrator uključi uvid u sve studente (polje dean) */
-const DEAN = 'Prodekan za nastavu', roleL = u => u?.dean ? DEAN : ROLES[u?.role]?.l || '';
+const DEAN = 'Prodekan za nastavu', LIM = 'Suradnik administratora', roleL = u => u?.dean ? DEAN : u?.lim && u.role === 'admin' ? LIM : ROLES[u?.role]?.l || '';
 const URED = 'Ured za transfer tehnologija i razvoj karijera';
 /* pogled: [naziv, ikona] */
 const VIEWS = {
@@ -19,15 +19,15 @@ const VIEWS = {
   razgovori: ['Video razgovor', 'video'], passport: ['Career Passport', 'badge'], dogadaji: ['Speed Dating', 'calendar'], poruke: ['Poruke', 'chat'],
   zajednica: ['Alumni Connect', 'people'], privatnost: ['Privatnost i GDPR', 'lock'], radar: ['FAZOS Talent Radar', 'radar'], pipeline: ['Talent Pipeline', 'target'],
   oglasi: ['Oglasi', 'briefcase'], tvrtka: ['Profil tvrtke', 'building'], analitika: ['Analitika', 'chart'], dnevnici: ['Dnevnici studenata', 'book'], studenti: ['Studenti na praksi', 'people'],
-  mentorstva: ['Prakse i mentorstva', 'people'], sustav: ['Upravljanje sustavom', 'gear'], intervencije: ['Intervencije', 'target']
+  mentorstva: ['Prakse i mentorstva', 'people'], sustav: ['Upravljanje sustavom', 'gear'], intervencije: ['Intervencije', 'target'], objave: ['Obavijesti', 'bell']
 };
 const NAV = {
-  student: ['ploca', 'praksa', 'poslovi', 'poruke', 'dnevnik', 'plan', 'cv', 'pisma', 'prijave', 'profil', 'poslodavci', 'ai', 'razgovori', 'passport', 'mentorstva', 'dogadaji', 'zajednica', 'privatnost'],
-  alumni: ['ploca', 'poslovi', 'cv', 'poruke', 'plan', 'pisma', 'prijave', 'profil', 'poslodavci', 'ai', 'razgovori', 'passport', 'mentorstva', 'dogadaji', 'zajednica', 'privatnost'],
-  employer: ['ploca', 'praksa', 'radar', 'pipeline', 'poruke', 'oglasi', 'razgovori', 'dogadaji', 'tvrtka', 'analitika', 'privatnost'],
-  mentor: ['ploca', 'studenti', 'dnevnici', 'poruke', 'mentorstva', 'zajednica', 'privatnost'],
-  admin: ['ploca', 'sustav', 'praksa', 'poruke', 'dnevnici', 'analitika', 'oglasi', 'dogadaji', 'zajednica', 'privatnost'],
-  advisor: ['ploca', 'intervencije', 'analitika', 'poruke', 'dogadaji', 'privatnost']
+  student: ['ploca', 'praksa', 'poslovi', 'poruke', 'objave', 'dnevnik', 'plan', 'cv', 'pisma', 'prijave', 'profil', 'poslodavci', 'ai', 'razgovori', 'passport', 'mentorstva', 'dogadaji', 'zajednica', 'privatnost'],
+  alumni: ['ploca', 'poslovi', 'cv', 'poruke', 'objave', 'plan', 'pisma', 'prijave', 'profil', 'poslodavci', 'ai', 'razgovori', 'passport', 'mentorstva', 'dogadaji', 'zajednica', 'privatnost'],
+  employer: ['ploca', 'praksa', 'radar', 'pipeline', 'poruke', 'objave', 'oglasi', 'razgovori', 'dogadaji', 'tvrtka', 'analitika', 'privatnost'],
+  mentor: ['ploca', 'studenti', 'dnevnici', 'poruke', 'objave', 'mentorstva', 'zajednica', 'privatnost'],
+  admin: ['ploca', 'sustav', 'praksa', 'poruke', 'objave', 'dnevnici', 'analitika', 'oglasi', 'dogadaji', 'zajednica', 'privatnost'],
+  advisor: ['ploca', 'intervencije', 'analitika', 'poruke', 'objave', 'dogadaji', 'privatnost']
 };
 const APP = ['Prijavljen', 'Pregledan', 'U užem izboru', 'Pozvan na intervju', 'Intervju odrađen', 'Ponuda poslana', 'Zaposlen', 'Odbijen'];
 const APP_STUDENT = ['Prijava poslana', 'Pregledana', 'U užem izboru', 'Pozvan na intervju', 'Intervju odrađen', 'Ponuda', 'Prihvaćeno', 'Odbijeno'];
