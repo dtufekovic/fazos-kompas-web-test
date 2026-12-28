@@ -366,6 +366,6 @@ i.o1{--k:var(--o1);color:#17251d}i.o2{--k:var(--o2);color:light-dark(#17251d,#ff
 .dwd{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:8px}.dwd.off{background:light-dark(#fbf7ee,#1f2417)}.dwd .inl{align-items:flex-end}.dwd .inl .f{flex:0 1 210px}.dwd p{margin:0}.dwd .muted .i{width:16px;height:16px;vertical-align:-3px}.dwd summary{cursor:pointer;font-size:14.5px}.dwd small.bad{color:var(--bad,#a3341f);font-weight:650}
 
 /* kontakt, dokumenti, podsjetnici */
-.kon{display:flex;flex-wrap:wrap;gap:2px 14px}.kon a{color:var(--acc);font-weight:600;overflow-wrap:anywhere}.kon i{color:var(--mut)}details.grp>summary>.i{width:20px;height:20px;color:var(--acc);flex:none}details.grp>summary>.i+span{flex:1}ol.tips{padding-left:22px;display:grid;gap:8px}
+.kon,.row small.kon{display:flex;flex-wrap:wrap;gap:2px 14px}.kon a{color:var(--acc);font-weight:600;overflow-wrap:anywhere}.kon i{color:var(--mut)}details.grp>summary>.i{width:20px;height:20px;color:var(--acc);flex:none}details.grp>summary>.i+span{flex:1}ol.tips{padding-left:22px;display:grid;gap:8px}
 [data-key^="dk-"] .lnk{min-height:26px}
 .av.lgo{object-fit:contain;background:#fff;padding:3px;border:1px solid var(--line);border-radius:12px}.av.lgo.big,.av.lgo.xl{padding:7px;border-radius:18px}.emph{display:flex;align-items:center;gap:14px}.emph>div{flex:1;min-width:0}.emph b{display:block;font-size:17px}.emph small{color:var(--mut)}

@@ -32,7 +32,7 @@ const pushRow = () => PU.st ? h`<div class="row wrap" data-key="pushrow">${ico('
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { const g = e.data?.go; if (!g || !me() || DEMO) return; DB.pull(); if (VIEWS[g] && NAV[role()].includes(g)) go(g); if (e.data.o && one('objave', e.data.o)) ACT.obOpen({ id: e.data.o }); });
 
 /* ---------- broj mobitela ---------- */
-const TELA = 'pattern="[+0-9][0-9 \\(\\)\\/.\\-]{7,24}" maxlength="25" autocomplete="tel" inputmode="tel" title="Upišite broj mobitela, npr. 098 123 4567"', telHref = t => 'tel:' + String(t).replace(/(?!^\+)[^\d]/g, '');
+const TELA = 'pattern="[+0-9\\(][0-9 \\(\\)\\/.\\-]{7,24}" maxlength="25" autocomplete="tel" inputmode="tel" title="Upišite broj mobitela, npr. 098 123 4567"', telHref = t => 'tel:' + String(t).replace(/(?!^\+)[^\d]/g, '');
 const telOf = u => u?.phone || u?.cv?.personal?.phone || all('praksa', x => x.userId === u?.id && x.phone).sort(by('at', -1))[0]?.phone || '';
 const telForm = u => h`<form data-form="tel" class="inl nm" data-key="tel-${u.id}">${field('telF', 'Mobitel', telOf(u), { name: 'phone', type: 'tel', req: 1, ph: 'npr. 098 123 4567', hint: isCand(u) ? '' : 'Vidi ga samo administrator.', attr: TELA })}${btn('', 'Spremi', { type: 'submit' })}</form>`;
 FORM.tel = async (v, f) => { const u = me(); await patch('users', S.uid, { phone: v.phone, ...(isCand(u) && !u.cv?.personal?.phone && { cv: { personal: { phone: v.phone } } }) }); clean(f); toast('Broj mobitela je spremljen.'); };
