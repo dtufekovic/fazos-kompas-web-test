@@ -420,3 +420,4 @@ i.o1{--k:var(--o1);color:#17251d}i.o2{--k:var(--o2);color:light-dark(#17251d,#ff
 .row.orx{padding:0}.rows>.row.orx{padding:0;gap:0}.orb{flex:1;min-width:0;min-height:56px;display:flex;align-items:center;gap:12px;padding:11px 6px 11px 20px;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}.orb>span:not(.chip){flex:1;min-width:0}.orx>.ib{flex:none;margin-right:10px}
 .rows>label.row{cursor:pointer}
 .note>.btn.sm{margin-left:auto;flex:none}
+.okt>.chip{flex:none}
