@@ -11,6 +11,8 @@ const piece = v => v == null || v === false || v === true ? '' : v instanceof Ra
 /* h`...` escapa sve umetnute vrijednosti osim onih koje su i same h`...` */
 const h = (st, ...vs) => new Raw(st.reduce((a, s, i) => a + s + (i < vs.length ? piece(vs[i]) : ''), ''));
 
+/* kraj rečenice iza naziva koji već završava točkom: „Žito d.o.o.”, „Ana Anić, mag. ing. agr.” */
+const tck = s => `${String(s ?? '').replace(/\.$/, '')}.`;
 const rid = (p = '') => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const now = () => Date.now();
 const pad = n => String(n).padStart(2, '0');

@@ -20,7 +20,7 @@ const VIEWS = {
   razgovori: ['Video razgovor', 'video'], passport: ['Career Passport', 'badge'], dogadaji: ['Speed Dating', 'calendar'], poruke: ['Poruke', 'chat'],
   zajednica: ['Alumni Connect', 'people'], privatnost: ['Privatnost i GDPR', 'lock'], radar: ['FAZOS Talent Radar', 'radar'], pipeline: ['Talent Pipeline', 'target'],
   oglasi: ['Oglasi', 'briefcase'], tvrtka: ['Profil tvrtke', 'building'], analitika: ['Analitika', 'chart'], dnevnici: ['Dnevnici studenata', 'book'], studenti: ['Studenti na praksi', 'people'],
-  mentorstva: ['Prakse i mentorstva', 'people'], sustav: ['Upravljanje sustavom', 'gear'], intervencije: ['Intervencije', 'target'], objave: ['Obavijesti', 'bell'], dokumenti: ['Dokumenti', 'file'], arhiva: ['Arhiva dnevnika', 'folder']
+  mentorstva: ['Prakse i mentorstva', 'people'], sustav: ['Upravljanje sustavom', 'gear'], intervencije: ['Intervencije', 'target'], objave: ['Obavijesti', 'bell'], dokumenti: ['Dokumenti', 'file'], arhiva: ['Arhiva dnevnika', 'folder'], uvoz: ['Uvoz podataka', 'upload']
 };
 const NAV = {
   nastavnik: ['ploca'],
@@ -28,7 +28,7 @@ const NAV = {
   alumni: ['ploca', 'poslovi', 'cv', 'poruke', 'objave', 'plan', 'pisma', 'prijave', 'profil', 'poslodavci', 'ai', 'razgovori', 'passport', 'mentorstva', 'dogadaji', 'zajednica', 'dokumenti', 'privatnost'],
   employer: ['ploca', 'praksa', 'radar', 'pipeline', 'poruke', 'objave', 'oglasi', 'razgovori', 'dogadaji', 'tvrtka', 'dokumenti', 'analitika', 'privatnost'],
   mentor: ['ploca', 'studenti', 'dnevnici', 'poruke', 'arhiva', 'objave', 'dokumenti', 'mentorstva', 'zajednica', 'privatnost'],
-  admin: ['ploca', 'sustav', 'praksa', 'poruke', 'objave', 'dnevnici', 'arhiva', 'dokumenti', 'analitika', 'oglasi', 'dogadaji', 'zajednica', 'privatnost'],
+  admin: ['ploca', 'sustav', 'praksa', 'poruke', 'uvoz', 'objave', 'dnevnici', 'arhiva', 'dokumenti', 'analitika', 'oglasi', 'dogadaji', 'zajednica', 'privatnost'],
   advisor: ['ploca', 'intervencije', 'analitika', 'poruke', 'objave', 'dogadaji', 'dokumenti', 'privatnost']
 };
 const APP = ['Prijavljen', 'Pregledan', 'U užem izboru', 'Pozvan na intervju', 'Intervju odrađen', 'Ponuda poslana', 'Zaposlen', 'Odbijen'];

@@ -40,11 +40,11 @@ async function oPush() {
       for (const [o] of part) { const b = OB[o.c].get(o.i); b ? OD[o.c].set(o.i, b) : OD[o.c].delete(o.i); } oIx = oKx = null; OS.ui.dan = null; oState(''); toast(e.message || 'Promjena nije spremljena.', 'err'); draw(); return;
     }
   }
-  oState(''); if (oDirty()) oPersist();
+  oState(''); if (oDirty()) oPersist(); /* trag promjena nastaje u bazi, pa se odmah preuzima */ else if (all1.some(([o]) => ['upi', 'kol', 'post'].includes(o.c))) setTimeout(() => oSer(() => oPull()).catch(() => { }), 200);
 }
 function oState(s) { if (OX.sv === s) return; OX.sv = s; draw(); }
 globalThis.oSvView = () => OX.sv && h`<span class="osvs ${OX.sv}" role="status">${OX.sv === 'err' ? 'Nije spremljeno, čekam vezu' : 'Spremam…'}</span>`;
-addEventListener('beforeunload', e => { if (OD && OS.on && (OX.sv || oDirty())) e.preventDefault(); });
+addEventListener('beforeunload', e => { if (OD && (OX.sv || oDirty())) e.preventDefault(); });
 
 async function oPull(full) {
   if (!SES || !OD) return; full ||= !OX.since || role() === 'nastavnik' && now() - OX.full > 6e5; const r = await oRpc('ocj_pull', full ? {} : { since: OX.since }); if (!SES) return;
@@ -55,15 +55,18 @@ async function oPull(full) {
     if (!OD[c]) continue; const b = OB[c].get(i), d = OD[c].get(i); if (!v) { if (b || d) { OB[c].delete(i); OD[c].delete(i); ch = true; } continue; } if (!full && c === 'kol' && !b && role() !== 'admin' && !me()?.dean) again = true;
     const n = { ...v, id: i }; if (b && oSame(b, n)) continue; ch = true; OB[c].set(i, n); OD[c].set(i, d && d !== b ? oPatchJs(n, oDiff(b || {}, d)) : n);
   }
-  if (ch) { oIx = oKx = null; if (OS.on) draw(); } if (again) return oPull(true);
+  if (ch) { oIx = oKx = null; if (OS.on || S.route === 'uvoz') draw(); } if (again) return oPull(true);
 }
 async function oTick() { if (OS.on && SES && (document.visibilityState === 'visible' || now() - OX.last > 6e4)) { OX.last = now(); await oSer(() => oPull()).catch(() => { }); } OX.loop = setTimeout(oTick, OS.rt === 'qr' && OQ ? 2500 : 8000); }
 addEventListener('focus', () => OS.on && oSer(() => oPull()).catch(() => { }));
 
-/* ulaz u područje ocjenjivanja */
-async function ocjStart() {
+/* podaci bez ulaska u područje: koristi ih i zajednički uvoz (uvozi.js) */
+async function ocjData() {
   if (!OD) { OD = {}; for (const c of [...OC, ...OVC]) { OD[c] = new Map(); OB[c] = new Map(); } OX.since = null; try { await oSer(() => oPull(true)); } catch (e) { OD = null; throw e; } if (!OD) return; } else oSer(() => oPull()).catch(() => { });
   if (!oMe()) { OD = null; throw { message: 'Pristup još nije spreman. Pokušajte ponovno.' }; }
+}
+async function ocjStart() {
+  await ocjData(); if (!OD) return;
   OS.on = true; OS.ui = {}; OX.last = now(); clearTimeout(OX.loop); OX.loop = setTimeout(oTick, 8000); if (!oRead()) { history.replaceState(null, '', location.pathname + '#ocj/pocetna'); oRead(); } if (OS.rt === 'registracija') OS.rt = 'pocetna'; draw(); scrollTo(0, 0);
   for (const x of all('notifs', x => x.to === S.uid && !x.read && inArea(x, 1))) patch('notifs', x.id, { read: true }).catch(() => { });
 }

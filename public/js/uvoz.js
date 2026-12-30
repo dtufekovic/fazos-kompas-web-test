@@ -159,6 +159,7 @@ const impTouch = o => { Object.assign(impT(), o); impT().v = (impT().v || 0) + 1
 const impPick = (t, c = 'pri') => h`<label class="btn ${c}">${ico('upload')}${t}<input type="file" accept=".xlsx,.xlsm,.csv,.tsv" data-change="impFile" hidden></label>`;
 ACT.impGo = () => { S.ui.imp = { term: curT(), upd: true, add: true }; draw(); scrollTo(0, 0); };
 ACT.impX = () => { S.ui.imp = null; draw(); scrollTo(0, 0); };
+ACT.impOpen = () => { S.ui.imp = null; S.ui.pt = 'popis'; go('praksa'); scrollTo(0, 0); };
 ACT.impFile = async (d, el) => {
   const f = el.files[0]; el.value = ''; if (!f) return; if (f.size > 6e6) fail('Datoteka je veća od 6 MB.'); if (/\.xls$/i.test(f.name)) fail('Ovo je stari oblik Excela (.xls). U Excelu odaberite Spremi kao, zatim .xlsx.');
   const buf = await f.arrayBuffer(), sheets = (/\.(csv|tsv|txt)$/i.test(f.name) ? readCsv(buf) : await readXlsx(buf)).map(s => ({ ...s, h: headOf(s.rows) })), ok = sheets.filter(s => s.h);
@@ -172,7 +173,7 @@ ACT.impMap = (d, el) => { const m = [...impT().map], v = el.value; if (v && v !=
 ACT.impF = d => { S.ui.impF = d.v; S.ui.impN = 0; draw(); }; ACT.impMore = () => { S.ui.impN = (S.ui.impN || 0) + 60; draw(); };
 const IK = { new: ['Nova', 'ok'], upd: ['Ažurira se', ''], same: ['Bez promjene', ''], dup: ['Ne uvozi se', 'warn'], err: ['Ne uvozi se', 'warn'] };
 function impView() {
-  const m = impT(), top = h`<div class="acts">${btn('impX', 'Natrag na prijave', { icon: 'back' })}</div>`;
+  const m = impT(), top = h`<div class="acts">${btn('impX', S.route === 'uvoz' ? 'Natrag na uvoz' : 'Natrag na prijave', { icon: 'back' })}</div>`;
   if (m.done) return h`${top}${impDone(m.done)}`;
   if (!m.sheets) return h`${top}${card('Uvoz iz Excela', h`<div class="pad stack"><p>Unesite prijave i raspored prije nego što se studenti registriraju. Prepoznaju se tablica s odgovorima iz Google obrasca, vaša tablica s rasporedom i tablica izvezena iz ove aplikacije.</p><label class="drop">${ico('upload')}<span><b>Odaberite tablicu</b><small>Excel (.xlsx) ili CSV</small></span><input type="file" accept=".xlsx,.xlsm,.csv,.tsv" data-change="impFile" hidden></label><p class="muted">Prije spremanja vidite što je novo, što se mijenja i gdje nešto nedostaje. Tko već postoji neće se udvostručiti.</p><div class="acts">${btn('impTpl', 'Preuzmi praznu tablicu', { icon: 'download' })}</div></div>`)}`;
   const p = impPlan(), sh = m.sheets[m.si], hd = Array.from(sh.rows[m.hi] || []), cols = hd.map((c, i) => ({ i, t: tidy(c?.s), f: m.map[i] || '' })).filter(c => c.t), n1x = p.n('new'), n2 = p.n('upd'), bad = p.n('dup') + p.n('err'), F = S.ui.impF || '', l = p.L.filter(r => !F || (F === 'w' ? r.w.length > 0 && /new|upd/.test(r.k) : F === 'x' ? /dup|err/.test(r.k) : r.k === F)), lim = 60 + (S.ui.impN || 0), ban = cols.filter(c => c.f === '-'), un = cols.filter(c => !c.f);
@@ -204,7 +205,7 @@ ACT.impSave = async () => {
 const impWait = t => all('praksa', x => tOf(x) === t && !x.userId && x.status !== 'done');
 function impDone(d) {
   const w = impWait(d.term), ms = [...new Set(w.flatMap(x => mailsOf(x.email)))];
-  return h`<div class="two w"><div class="stack">${card(d.off ? 'Uvoz je poništen' : 'Uvoz je gotov', h`<div class="pad stack">${d.off ? h`<p>${d.off}</p>` : h`<p>${[d.nw && plural(d.nw, 'nova prijava', 'nove prijave', 'novih prijava'), d.up && plural(d.up, 'ažurirana prijava', 'ažurirane prijave', 'ažuriranih prijava')].filter(Boolean).join(' i ')}, ${d.term}</p>`}<div class="acts">${btn('impX', 'Otvori prijave', { cls: 'pri', icon: 'list' })}${!d.off && btn('impUndo', 'Poništi uvoz', { cls: 'redt' })}</div></div>`)}</div>
+  return h`<div class="two w"><div class="stack">${card(d.off ? 'Uvoz je poništen' : 'Uvoz je gotov', h`<div class="pad stack">${d.off ? h`<p>${d.off}</p>` : h`<p>${[d.nw && plural(d.nw, 'nova prijava', 'nove prijave', 'novih prijava'), d.up && plural(d.up, 'ažurirana prijava', 'ažurirane prijave', 'ažuriranih prijava')].filter(Boolean).join(' i ')}, ${d.term}</p>`}<div class="acts">${btn('impOpen', 'Otvori prijave', { cls: 'pri', icon: 'list' })}${!d.off && uvO() && !DEMO && btn('uvPr', 'Dodaj ih i na kolegije', { icon: 'book' })}${!d.off && btn('impUndo', 'Poništi uvoz', { cls: 'redt' })}</div></div>`)}</div>
     <div class="stack">${card('Prije registracije studenata', h`<div class="pad stack"><p>${plural(w.length, 'student čeka', 'studenta čekaju', 'studenata čeka')} registraciju. Tko se prijavi Googleom, povezuje se sa svojom prijavom odmah. Tko koristi lozinku, povezuje se kad ga odobrite.</p>${toggle('impAuto', 'Automatski odobri studente s popisa', prk().auto, { change: 'impAuto', hint: 'Samo za prijavu Googleom, kad je potvrđeni mail isti kao u prijavi. Ostale odobravate vi.' })}<div class="acts">${btn('impMails', `Kopiraj mailove (${ms.length})`, { icon: 'copy', dis: !ms.length })}${btn('impInv', 'Kopiraj poziv', { icon: 'send' })}</div></div>`)}</div></div>`;
 }
 ACT.impAuto = async (d, el) => { const v = el.checked; await prkSave({ auto: v }); toast(v ? 'Studenti s popisa odobravaju se automatski.' : 'Studente odobravate vi.'); };

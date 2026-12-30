@@ -53,12 +53,15 @@ Stalni dijelovi i stručni pojmovi prevode se iz `public/js/rjecnik.js` (hrvatsk
 - `public/js/arhiva.js`: arhiva dnevnika po akademskoj godini i semestru za mentora (svoji studenti), prodekana i administratora (svi). Dnevnik ulazi u arhivu kad je praksa završena ili kad se otvori novi semestar, a nijedan zapis ne čeka pregled. Odobrene zapise završene prakse baza zaključava (`app.arhiva`), a samo ih administrator može vratiti na ispravak. Za semestar se preuzima ZIP s PDF-ovima i popis u Excelu.
 - `public/js/dokumenti.js`: pravilnici, upute i obrasci u privatnom spremniku `dokumenti`. Vidi ih samo uloga kojoj su namijenjeni.
 - `public/js/kopija.js`: vraćanje iz sigurnosne kopije (`kompas_vrati`), samo glavni administrator.
+- `public/js/uvozi.js`: Uvoz podataka, jedno mjesto za sve uvoze iz oba područja. Datoteka se prepoznaje po sadržaju u pregledniku (`uvKind`), a čitanje, pregled i spremanje rade postojeći moduli (`uvoz.js`, `dnevnici.js`, `kopija.js`, `ocjene-uvoz.js`).
 - `public/js/push.js` i `public/sw.js`: obavijesti na uređaju kad je aplikacija zatvorena. Baza nakon svake nove obavijesti zove funkciju `api` (`pg_net`), a ona šalje šifriranu poruku (`push.ts`). Ključ poslužitelja nastaje sam pri prvoj upotrebi i ostaje u tablici `app.setup`.
 - `public/js/push.js` sadrži i broj mobitela: obavezan je pri registraciji, a brojeve i e-mailove svih korisnika vidi samo administrator.
 
 ## Ocjenjivanje i vrednovanje
 
 Modul za nastavnike ima zaseban ulaz na dnu početne stranice i zasebno područje na profilu administratora i prodekana. Studenti u njega nemaju pristup. Podaci stoje u nedostupnoj shemi `ocj` (migracija 27), a do njih se dolazi samo preko funkcija `ocj_*` koje provjeravaju svaki upis.
+
+Trag promjena (migracija 29): ocjene, izostanke, odobrenja, zaključavanje, termine s upisanim dolascima i pravila bodovanja zapisuje okidač `ocj.trag` u istoj transakciji, pa zapis nastaje i kod izravnog poziva. Zapisi se ne mogu mijenjati ni brisati (`ocj.trag_cuvaj`). Ostale radnje (uvozi, nastavnici, registracije) i dalje bilježi stranica.
 
 - **Nastavnik** se registrira službenom adresom i lozinkom, bez Googlea. Pristup odobrava administrator i povezuje ga s osobom iz izvedbenog plana, a nastavnik tada dobiva potvrdu e-mailom (dok slanje nije uključeno, administrator je šalje iz svoje pošte gotovom porukom). Potvrda adrese kodom postoji, ali je zasad isključena (`kod` u zapisu `post/opce`). Vidi i upisuje samo svoje kolegije; suradnik samo svoju vrstu nastave.
 - **Administrator** uvozi plan, kalendar, rasporede i studente, mijenja nastavnike, pravila i rokove. Ocjene ne upisuje.

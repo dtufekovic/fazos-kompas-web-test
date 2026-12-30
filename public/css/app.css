@@ -421,3 +421,9 @@ i.o1{--k:var(--o1);color:#17251d}i.o2{--k:var(--o2);color:light-dark(#17251d,#ff
 .rows>label.row{cursor:pointer}
 .note>.btn.sm{margin-left:auto;flex:none}
 .okt>.chip{flex:none}
+
+/* uvoz podataka */
+.drop.over{border-style:solid;background:light-dark(#dff0cf,#1f3a29)}.drop.busy{cursor:progress;opacity:.75}.drop.uvd{min-height:104px}.drop.uvd .i{width:34px;height:34px}.drop.uvd b{font-size:18px}
+.row.uvr>.onb{display:grid;place-items:center;width:34px;height:34px;flex:none}.uvr .onb .i{width:17px;height:17px;margin:0}.uvg{align-items:start}.uvr>.acts{gap:8px}.uvs .f{max-width:340px}.uvs+.rows>.row:first-child{border-top:1px solid var(--line)}
+@media(max-width:860px){.uvr{align-items:flex-start}.uvr>span{flex-basis:calc(100% - 60px)!important}.uvr>.acts{width:100%;padding-left:46px}}
+.uvi{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}

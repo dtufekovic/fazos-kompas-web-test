@@ -103,6 +103,7 @@ const INTRO = {
   oglasi: () => role() === 'admin' ? ['Oglasi', 'Prilike koje studenti vide.', 'Pregledajte, odobrite ili pauzirajte oglase poslodavaca.'] : ['Oglasi', 'Objavite priliku koja privlači prave ljude.', 'Posao, praksa, studentski posao, pripravništvo, stipendija ili projektni zadatak.'],
   analitika: () => role() === 'employer' ? ['Analitika učinka', 'Od pregleda oglasa do zaposlenja.', 'Pokazatelji iz vaših oglasa i prijava.'] : ['Analitika fakulteta', 'Podaci koji usmjeravaju odluke.', role() === 'admin' ? 'Praksa, projekt i zapošljavanje na jednom mjestu.' : 'Gdje rade studenti i alumni te koliko brzo nađu posao.'],
   sustav: () => ['Fakultetsko upravljanje', 'Jedinstveni pregled ekosustava zapošljivosti.', 'Registracije, poslodavci, prijave, događaji i sigurnosna kopija.'],
+  uvoz: () => !S.ui.imp && !S.ui.dw && !S.ui.rv && !(uvOd() && OS.ui.im) && ['Uvoz podataka', 'Sve što učitavate, na jednom mjestu.', 'Ubacite datoteku, a aplikacija je prepozna i pokaže što će se spremiti.'],
   intervencije: () => ['Karijerne intervencije', 'Usmjerite podršku tamo gdje najviše vrijedi.', 'Prioriteti prate spremnost, dovršenost profila i aktivnosti.']
 };
 const intro = () => { const i = INTRO[S.route]?.(); return i && h`<section class="intro" data-key="intro"><span class="eyebrow">${i[0]}</span><h2>${i[1]}</h2><p>${i[2]}</p></section>`; };
