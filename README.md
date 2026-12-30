@@ -29,6 +29,10 @@ Pravila stoje u `settings/praksa`, polje `obr`, zasebno za svaki semestar. Mogu�
 
 Lista čekanja (migracija 33, zbirka `cekanje`, `kompas_cekaj`): student se na popunjen početak može staviti na čekanje, najviše pet po semestru. Kad se mjesto oslobodi ili administrator poveća ograničenje, okidač `cek_trag` šalje obavijest svima koji čekaju. Mjesto se ne čuva, dobiva ga tko se prvi prijavi. Zapis nestaje sam kad student dobije to mjesto ili bude raspoređen. Administrator uz poslodavca vidi koliko ih čeka.
 
+## Videorazgovori
+
+Poveznicu za online razgovor izradi poslodavac na Google Meetu i zalijepi je pri pozivu ili kasnije u Video razgovoru (`callLink` u `public/js/views-cand.js`). Prihvaća se i druga https poveznica, npr. Teams ili Zoom. Aplikacija sama ne izrađuje sobe.
+
 ## Zamjena dana prakse
 
 `public/js/zamjene.js` i migracija 32 (`kompas_zamjena`). Student prijavi dane na koje ne može doći, aplikacija predloži zamjenske dane do krajnjeg datuma semestra (bez pravila semestra: najviše 60 dana nakon završetka), a odlučuje poslodavac ili administrator. Oni zamjenu mogu i sami upisati. U prijavi stoji `zah` (zahtjev i odluka) i `pom` (`z0` prvotni završetak, `out` izostavljeni, `in` zamjenski dani), a `end` je uvijek zadnji dan prakse. Dani s potvrđenim dolaskom ne mogu se maknuti. Dane jednako računaju `datesOf` u pregledniku i `app.prk_dani` u bazi. Kod nove raspodjele stare se zamjene brišu. U poruku se ne upisuju zdravstveni podaci.
