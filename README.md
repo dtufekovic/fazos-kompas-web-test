@@ -27,6 +27,12 @@ Poslodavac se može registrirati samo jednokratnim kodom. Izdaje ga administrato
 
 Pravila stoje u `settings/praksa`, polje `obr`, zasebno za svaki semestar. Moguće početke računa `public/js/obrazac.js`, a isti izračun ponavlja baza (migracija 30: `app.obr_poceci`, `app.obr_uzmi`) kad student pošalje prijavu. Ograničenje se broji po danima: ni jednog dana kod poslodavca (ili na lokaciji) ne može biti više studenata od dopuštenog, a broje se raspored, prihvaćeni termini i rezervacije iz prijava. Provjera i rezervacija idu pod istim zaključavanjem, pa istodobne prijave ne mogu zauzeti isto mjesto. Studenti dobivaju samo zbroj po terminima, bez imena (`kompas_zauzece`). Ručno upisani termini (Termini i link) i dalje rade, kao posebni termini izvan pravila ili u semestru bez pravila.
 
+Lista čekanja (migracija 33, zbirka `cekanje`, `kompas_cekaj`): student se na popunjen početak može staviti na čekanje, najviše pet po semestru. Kad se mjesto oslobodi ili administrator poveća ograničenje, okidač `cek_trag` šalje obavijest svima koji čekaju. Mjesto se ne čuva, dobiva ga tko se prvi prijavi. Zapis nestaje sam kad student dobije to mjesto ili bude raspoređen. Administrator uz poslodavca vidi koliko ih čeka.
+
+## Zamjena dana prakse
+
+`public/js/zamjene.js` i migracija 32 (`kompas_zamjena`). Student prijavi dane na koje ne može doći, aplikacija predloži zamjenske dane do krajnjeg datuma semestra (bez pravila semestra: najviše 60 dana nakon završetka), a odlučuje poslodavac ili administrator. Oni zamjenu mogu i sami upisati. U prijavi stoji `zah` (zahtjev i odluka) i `pom` (`z0` prvotni završetak, `out` izostavljeni, `in` zamjenski dani), a `end` je uvijek zadnji dan prakse. Dani s potvrđenim dolaskom ne mogu se maknuti. Dane jednako računaju `datesOf` u pregledniku i `app.prk_dani` u bazi. Kod nove raspodjele stare se zamjene brišu. U poruku se ne upisuju zdravstveni podaci.
+
 ## Prijava Googleom
 
 Gumb se pojavi sam kad se u Supabase, Authentication, Providers uključi Google (Client ID i Client Secret iz Google Cloud konzole). U Authentication, URL Configuration upišite adresu stranice. Ključ se ne sprema u ovaj repozitorij.
@@ -56,7 +62,7 @@ Stalni dijelovi i stručni pojmovi prevode se iz `public/js/rjecnik.js` (hrvatsk
 - `public/js/podsjetnici.js`: tko kasni i podsjetnici jednim dodirom (`kompas_podsjeti`), zatim uvjeti za završetak, popis za evidenciju i novi semestar.
 - `public/js/arhiva.js`: arhiva dnevnika po akademskoj godini i semestru za mentora (svoji studenti), prodekana i administratora (svi). Dnevnik ulazi u arhivu kad je praksa završena ili kad se otvori novi semestar, a nijedan zapis ne čeka pregled. Odobrene zapise završene prakse baza zaključava (`app.arhiva`), a samo ih administrator može vratiti na ispravak. Za semestar se preuzima ZIP s PDF-ovima i popis u Excelu.
 - `public/js/dokumenti.js`: pravilnici, upute i obrasci u privatnom spremniku `dokumenti`. Vidi ih samo uloga kojoj su namijenjeni.
-- `public/js/kopija.js`: vraćanje iz sigurnosne kopije (`kompas_vrati`), samo glavni administrator.
+- `public/js/kopija.js`: vraćanje iz sigurnosne kopije (`kompas_vrati`), samo glavni administrator. Kopija glavnog administratora sadrži i kolegije, termine, dolaske i ocjene, a vraća ih `ocj_vrati` (migracija 31): dodaje samo zapise kojih više nema, postojeće ocjene ne mijenja i svako vraćanje upisuje u trag. Ako je zadnja kopija starija od 7 dana, na početnoj stranici stoji podsjetnik.
 - `public/js/uvozi.js`: Uvoz podataka, jedno mjesto za sve uvoze iz oba područja. Datoteka se prepoznaje po sadržaju u pregledniku (`uvKind`), a čitanje, pregled i spremanje rade postojeći moduli (`uvoz.js`, `dnevnici.js`, `kopija.js`, `ocjene-uvoz.js`).
 - `public/js/push.js` i `public/sw.js`: obavijesti na uređaju kad je aplikacija zatvorena. Baza nakon svake nove obavijesti zove funkciju `api` (`pg_net`), a ona šalje šifriranu poruku (`push.ts`). Ključ poslužitelja nastaje sam pri prvoj upotrebi i ostaje u tablici `app.setup`.
 - `public/js/push.js` sadrži i broj mobitela: obavezan je pri registraciji, a brojeve i e-mailove svih korisnika vidi samo administrator.

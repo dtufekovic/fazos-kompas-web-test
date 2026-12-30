@@ -119,6 +119,7 @@ function impDiff(r, x) {
   if (!mv && !(r.start || r.end || nv || r.days)) return d;
   const o = { visits, days, start, end: r.end || (start !== (x.start || '') || Number(days) !== Number(x.days || days) || nv || !x.end ? endOf(start, days, visits, offOf(tOf(x))) : x.end) };
   for (const k in o) if (String(o[k]) !== String(x[k] ?? '')) d[k] = o[k];
+  if (pomOf(x) && ['place', 'visits', 'start', 'end'].some(k => k in d)) { d.pom = ''; d.zah = ''; }
   if (mv && (x.status || 'sent') === 'sent') d.status = 'assigned'; return d;
 }
 /* ista osoba: JMBAG, zatim e-mail, a samo ime vrijedi kad u retku nema ni jednog ni drugog */
