@@ -114,10 +114,10 @@ function impDiff(r, x) {
   if (r.choices.length && r.choices.map(c => nl(choiceT(c))).sort().join() !== (x.choices || []).map(c => nl(choiceT(c))).sort().join()) d.choices = r.choices.map(c => { const q = (x.choices || []).find(o => nl(choiceT(o)) === nl(choiceT(c))); return q?.slots ? { ...c, slots: clone(q.slots) } : c; });
   /* mjesto i termin: prazne ćelije zadržavaju ono što je već upisano */
   const p = r.p || (x.place ? { e: x.place, l: x.loc } : null); if (!p) return d;
-  const mv = r.p && (nl(p.e) !== nl(x.place) || (p.l && nl(p.l) !== nl(x.loc))), y = { ...x, ...d }, nv = r.visits && !same(r.visits, x.visits), visits = r.visits || x.visits || ruleV(y) || VISITS[0], days = r.days || x.days || prk().days, start = !r.start || r.start === x.start ? x.start || '' : r.end ? r.start : nextVisit(r.start, visits);
+  const mv = r.p && (nl(p.e) !== nl(x.place) || (p.l && nl(p.l) !== nl(x.loc))), y = { ...x, ...d }, nv = r.visits && !same(r.visits, x.visits), visits = r.visits || x.visits || ruleV(y) || VISITS[0], days = r.days || x.days || prk().days, start = !r.start || r.start === x.start ? x.start || '' : r.end ? r.start : nextVisit(r.start, visits, offOf(tOf(x)));
   if (mv) { d.place = p.e; d.loc = p.l || ''; d.slot = ''; const c = r.contact ? r : contactFor(p.e, p.l); d.contact = c.contact || ''; d.contactMail = c.contactMail || ''; } else if (r.p) { set('contact', r.contact); set('contactMail', r.contactMail); }
   if (!mv && !(r.start || r.end || nv || r.days)) return d;
-  const o = { visits, days, start, end: r.end || (start !== (x.start || '') || Number(days) !== Number(x.days || days) || nv || !x.end ? endOf(start, days, visits) : x.end) };
+  const o = { visits, days, start, end: r.end || (start !== (x.start || '') || Number(days) !== Number(x.days || days) || nv || !x.end ? endOf(start, days, visits, offOf(tOf(x))) : x.end) };
   for (const k in o) if (String(o[k]) !== String(x[k] ?? '')) d[k] = o[k];
   if (mv && (x.status || 'sent') === 'sent') d.status = 'assigned'; return d;
 }

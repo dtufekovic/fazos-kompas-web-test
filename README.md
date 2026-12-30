@@ -17,11 +17,15 @@ Poslodavac se može registrirati samo jednokratnim kodom. Izdaje ga administrato
 
 ## Stručna praksa
 
-1. Administrator zada semestar, rok prijava i dane po smjeru (zasebno za zimski i ljetni semestar), zatim generira termine (Stručna praksa, Termini i link).
-2. Studenti se prijavljuju preko linka `/praksa` ili `/praksa/<poslodavac>`.
+1. Administrator za zimski ili ljetni semestar upiše pravila i pusti prijavni obrazac (Stručna praksa, Prijavni obrazac): rok prijava, najraniji početak, krajnji datum, dani bez prakse, najviše studenata po poslodavcu i lokaciji, dani po smjeru.
+2. Studenti se prijavljuju preko linka `/praksa` ili `/praksa/<poslodavac>`. Obrazac nudi samo početke koji stanu do krajnjeg datuma i imaju slobodno mjesto.
 3. Poslodavac odabire studente u svoje termine. Umjesto njega to može i administrator.
 4. Administrator objavi raspored. Tek tada studenti vide mjesto, a poslodavci njihov mobitel i mail.
 5. Poslodavac upisuje dolaske i potvrđuje odrađenu praksu.
+
+## Prijavni obrazac
+
+Pravila stoje u `settings/praksa`, polje `obr`, zasebno za svaki semestar. Moguće početke računa `public/js/obrazac.js`, a isti izračun ponavlja baza (migracija 30: `app.obr_poceci`, `app.obr_uzmi`) kad student pošalje prijavu. Ograničenje se broji po danima: ni jednog dana kod poslodavca (ili na lokaciji) ne može biti više studenata od dopuštenog, a broje se raspored, prihvaćeni termini i rezervacije iz prijava. Provjera i rezervacija idu pod istim zaključavanjem, pa istodobne prijave ne mogu zauzeti isto mjesto. Studenti dobivaju samo zbroj po terminima, bez imena (`kompas_zauzece`). Ručno upisani termini (Termini i link) i dalje rade, kao posebni termini izvan pravila ili u semestru bez pravila.
 
 ## Prijava Googleom
 

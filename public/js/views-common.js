@@ -80,7 +80,7 @@ function shell() {
 }
 /* uvod u svaki modul */
 const INTRO = {
-  praksa: () => role() === 'admin' ? ['Stručna praksa', 'Od prijave do uputnice bez prepisivanja.', 'Zadajte termine, primite prijave, objavite raspored i pratite dolaske.'] : role() === 'employer' ? ['Stručna praksa', 'Studenti na praksi kod vas.', 'Odaberite studente, pogledajte tko dolazi i potvrdite odrađene dane.'] : ['Stručna praksa', 'Vaša praksa, korak po korak.', 'Pošaljite prijavu, pratite raspored i preuzmite privolu za potpis.'],
+  praksa: () => role() === 'admin' ? ['Stručna praksa', 'Od prijave do uputnice bez prepisivanja.', 'Pustite prijavni obrazac, primite prijave, objavite raspored i pratite dolaske.'] : role() === 'employer' ? ['Stručna praksa', 'Studenti na praksi kod vas.', 'Odaberite studente, pogledajte tko dolazi i potvrdite odrađene dane.'] : ['Stručna praksa', 'Vaša praksa, korak po korak.', 'Pošaljite prijavu, pratite raspored i preuzmite privolu za potpis.'],
   dnevnik: () => !internOf(S.uid) && ['Dnevnik prakse', 'Svaki dan prakse ostavlja trag.', 'Bilježite dolazak, aktivnosti i naučene vještine, a mentor ih potvrđuje.'],
   cv: () => ['Moj CV', 'Životopis koji otvara vrata.', 'Popunite cjeline, provjerite ga i preuzmite u PDF-u ili Wordu.'],
   poslovi: () => role() === 'student' ? ['Oglasi i preporuke za studente', 'Prakse, studentski poslovi i prvi korak u karijeri.', 'Preporuke prate vaš životopis, smjer i interese.'] : ['Poslovi za alumnije', 'Iskustvo koje imate. Prilike koje želite.', 'Preporuke prate vaš životopis, smjer i interese.'],

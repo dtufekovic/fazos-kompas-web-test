@@ -1,13 +1,13 @@
 'use strict';
 /* Arhiva dnevnika prakse: akademska godina → semestar → dnevnici. Mentor vidi dnevnike svojih studenata, administrator i prodekan sve.
-   Dnevnik ulazi sam: kad je praksa završena, ili kad se otvori novi semestar. Dok neki zapis čeka pregled ili dopunu, ostaje među dnevnicima u tijeku. */
+   Dnevnik ulazi sam: kad je praksa završena, ili kad se otvori novi semestar, a praksa je prošla. Dok neki zapis čeka pregled ili dopunu, ostaje među dnevnicima u tijeku. */
 
 const prkI = i => i?.praksaId ? one('praksa', i.praksaId) : null, gotovI = i => i?.status === 'done' || prkI(i)?.status === 'done';
 /* semestar iz datuma, za prakse bez prijave fakultetu */
 const termDay = d => { const o = dayObj(d || isoDay()), m = o.getMonth() + 1, y = o.getFullYear(), g = m >= 10 ? y : y - 1; return `${m >= 3 && m <= 9 ? 'ljetni' : 'zimski'} semestar ${g}./${g + 1}.`; };
 const termI = i => { const x = prkI(i); return x ? tOf(x) : termDay(i?.start); };
 /* oznake dnevnika koji su u arhivi */
-function arhSet() { const w = new Set(all('logs', l => l.status === 'sent' || l.status === 'revision').map(l => l.internshipId)), now1 = prk().term; return new Set(all('internships', i => !w.has(i.id) && (gotovI(i) || !!prkI(i) && i.ar !== false && termI(i) !== now1)).map(i => i.id)); }
+function arhSet() { const w = new Set(all('logs', l => l.status === 'sent' || l.status === 'revision').map(l => l.internshipId)), now1 = prk().term, d = isoDay(); return new Set(all('internships', i => !w.has(i.id) && (gotovI(i) || !!prkI(i) && i.ar !== false && termI(i) !== now1 && !(prkI(i).end >= d))).map(i => i.id)); }
 const uArh = i => !!i && arhSet().has(i.id);
 /* dnevnik u tijeku za osobu; ako su svi u arhivi, najnoviji */
 const aktOf = (uid, s = arhSet()) => all('internships', i => i.userId === uid && !s.has(i.id)).sort(by('at', -1))[0] || internOf(uid);
@@ -25,7 +25,7 @@ V.arhiva = () => {
   const Y = new Map(); [...T.keys()].sort((x, y) => AT(y).k - AT(x).k).forEach(t => Y.set(AT(t).g, [...(Y.get(AT(t).g) || []), t])); const hit = q ? Z.filter(z => arhQ(z, q)).sort((x, y) => AT(y.t).k - AT(x.t).k || x.name.localeCompare(y.name, 'hr')) : [];
   return h`<div class="filters card"><label class="srch">${ico('search')}<input id="arQ" type="search" placeholder="Student, JMBAG, poslodavac ili mentor" aria-label="Pretraži cijelu arhivu" data-live="arQ" value="${S.ui.arQ || ''}"></label></div>
     ${q ? card(plural(hit.length, 'dnevnik', 'dnevnika', 'dnevnika'), hit.length ? h`<div class="rows">${hit.slice(0, 80).map(z => arhRow(z, true))}</div>${hit.length > 80 && h`<p class="pad muted">Prikazano je prvih 80. Upišite više slova.</p>`}` : empty('search', 'Nema takvog dnevnika', 'Provjerite ime ili pokušajte s JMBAG-om.')) : h`${[...Y].map(([g, ts]) => card(g === 'Ostalo' ? 'Ostalo' : `Akademska godina ${g}`, h`<div class="arf">${ts.map(t => { const l = T.get(t), w = wt(t); return h`<button type="button" data-key="af-${t}" data-act="arGo" data-t="${t}">${ico('folder')}<span><b>${AT(t).s}</b><small>${l.length ? `${plural(l.length, 'dnevnik', 'dnevnika', 'dnevnika')} · ${sum(l.map(z => z.h))} sati` : 'još nema dnevnika u arhivi'}</small>${w > 0 && h`<small>${plural(w, 'dnevnik je', 'dnevnika su', 'dnevnika je')} u tijeku</small>`}</span>${ico('arrow')}</button>`; })}</div>`))}
-      <p class="muted">Dnevnik ulazi u arhivu sam, kad je praksa završena i svi poslani zapisi pregledani, ili kad fakultet otvori novi semestar. ${role() === 'admin' ? 'Prakse završavate u Stručna praksa, kartica Zaključivanje.' : 'Odobreni zapisi u arhivi više se ne mijenjaju. Za ispravak se javite administratoru.'}</p>`}`;
+      <p class="muted">Dnevnik ulazi u arhivu sam, kad je praksa završena i svi poslani zapisi pregledani, ili kad fakultet otvori novi semestar, a praksa je prošla. ${role() === 'admin' ? 'Prakse završavate u Stručna praksa, kartica Zaključivanje.' : 'Odobreni zapisi u arhivi više se ne mijenjaju. Za ispravak se javite administratoru.'}</p>`}`;
 };
 const arhQ = (z, q) => norm([z.name, arhU(z.i).name, jmOf(z.i), z.i.place, z.x?.loc || z.i.city, menNm(z.i), z.prog].join(' ')).includes(q);
 ACT.arQ = (d, el) => { S.ui.arQ = el.value; draw(); };

@@ -427,3 +427,8 @@ i.o1{--k:var(--o1);color:#17251d}i.o2{--k:var(--o2);color:light-dark(#17251d,#ff
 .row.uvr>.onb{display:grid;place-items:center;width:34px;height:34px;flex:none}.uvr .onb .i{width:17px;height:17px;margin:0}.uvg{align-items:start}.uvr>.acts{gap:8px}.uvs .f{max-width:340px}.uvs+.rows>.row:first-child{border-top:1px solid var(--line)}
 @media(max-width:860px){.uvr{align-items:flex-start}.uvr>span{flex-basis:calc(100% - 60px)!important}.uvr>.acts{width:100%;padding-left:46px}}
 .uvi{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+
+/* ---------- prijavni obrazac ---------- */
+.frs .seg{margin:0}.frof{border:0;padding:0;margin:0;display:grid;gap:10px;justify-items:start}.frof legend{padding:0;margin-bottom:8px}.frr{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;width:100%}.frd{display:flex!important;flex-wrap:wrap;gap:5px;margin-top:7px}.frd i{font-style:normal;font-weight:650;font-size:13px;padding:3px 8px;border-radius:8px;background:var(--soft);color:var(--ink,inherit)}
+.frx{white-space:pre-line;margin:0;padding:14px 22px 0}.frf{padding:14px 22px 0}.frl{max-height:none}.frl .row input{width:84px;flex:none;text-align:center}.tps.two2{grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}.two2 .tp input{width:20px;height:20px;flex:none;accent-color:var(--lime)}.two2 .tp>span{flex:1;min-width:0}.two2 .tp em{font-style:normal;font-size:13px;font-weight:650;white-space:nowrap;color:var(--acc)}.tile:disabled{opacity:.55;cursor:not-allowed}.tp.full{opacity:.6;cursor:not-allowed}.two2 .tp.full em{color:var(--mut)}.note.nm{margin:16px 22px 0}
+@media(max-width:860px){.frx,.frf{padding-inline:20px}.filters>.f:only-child{grid-column:1/-1;flex:1 1 100%}.frr{gap:8px}.note.nm{margin-inline:16px}}

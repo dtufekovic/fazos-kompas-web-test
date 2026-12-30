@@ -4,7 +4,7 @@
    Isti pregled dnevnika ima i administrator. */
 
 const curPrk = () => all('praksa', x => tOf(x) === curT() && !x.hidden);
-const todayPrk = () => { const t = isoDay(); return curPrk().filter(x => x.place && x.status !== 'sent' && !dolOf(x).ok && datesOf(x).includes(t)); };
+const todayPrk = () => { const t = isoDay(); return all('praksa', x => !x.hidden && x.place && x.status !== 'sent' && !dolOf(x).ok && datesOf(x).includes(t)); };
 const inOf = x => all('internships', i => i.praksaId === x.id)[0] || (x.userId && all('internships', i => i.userId === x.userId && !i.praksaId)[0]) || null;
 const sentLogs = i => logsOf(i).filter(l => l.status !== 'draft');
 /* JMBAG s prijave za praksu, a ako je nema iz računa */
